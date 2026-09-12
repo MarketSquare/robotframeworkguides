@@ -5,11 +5,77 @@
  * LICENSE file in the root directory of this source tree.
  */
 
- @import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap");
+/* ============================================================================
+   ROBOT FRAMEWORK DESIGN SYSTEM
+   Ported from foundation-web/web-components (assets/css/themes/base.css).
+   Fonts are self-hosted from static/fonts/ — the same files the source site
+   serves, so the two properties cannot drift apart.
+   ========================================================================== */
 
- @font-face {
+@font-face {
+  font-family: 'Source Code Pro';
+  src: url('/fonts/source-code-pro-var.woff2') format('woff2-variations'),
+       url('/fonts/source-code-pro-var.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Code Pro';
+  src: url('/fonts/source-code-pro-italic-var.woff2') format('woff2-variations'),
+       url('/fonts/source-code-pro-italic-var.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fonts/JetBrainsMono[wght].woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/plex-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/plex-mono-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* IBM Plex Sans — the proportional companion to the Plex Mono already used for
+   code. Not part of the source site (which sets monospace running text); added
+   here because the Guides carry far longer prose than robotframework.org does.
+   Variable weight, latin subset, from @fontsource-variable/ibm-plex-sans. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/ibm-plex-sans-var.woff2') format('woff2-variations'),
+       url('/fonts/ibm-plex-sans-var.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/ibm-plex-sans-italic-var.woff2') format('woff2-variations'),
+       url('/fonts/ibm-plex-sans-italic-var.woff2') format('woff2');
+  font-weight: 100 700;
+  font-style: italic;
+  font-display: swap;
+}
+/* Declared under both names: the source site calls it OCR-A, while
+   src/pages/index.module.css already references OCRA. Same file either way. */
+@font-face {
+  font-family: 'OCR-A';
+  src: url('/fonts/OCRA.woff2') format('woff2'), url('/fonts/OCRA.woff') format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
   font-family: 'OCRA';
-  src: url('/fonts/OCRA.woff') format('woff');
+  src: url('/fonts/OCRA.woff2') format('woff2'), url('/fonts/OCRA.woff') format('woff');
   font-display: swap;
 }
 
@@ -33,51 +99,131 @@
   font-weight: 600;
 }
 
+/* ----------------------------------------------------------------------------
+   THE RAMP. Steps encode DISTANCE FROM THE PAGE GROUND, not absolute lightness:
+   0 is the ground itself, 500 is the brand teal and never moves, 1000 is the far
+   end. The dark block below declares the ramp in reverse, so a rule writes ONE
+   step and is correct under both schemes — no `[data-theme='dark']` twin needed.
+   Adding a dark override to a --rf-* colour makes it flip twice; that is a bug.
+   -------------------------------------------------------------------------- */
+:root {
+  --rf-0: 255 255 255;
+  --rf-50: 230 248 246;
+  --rf-100: 204 230 227;
+  --rf-200: 184 227 224;
+  --rf-300: 92 214 207;
+  --rf-400: 46 203 194;
+  --rf-500: 0 192 181;
+  --rf-600: 1 150 143;
+  --rf-700: 31 102 98;
+  --rf-800: 29 48 47;
+  --rf-900: 18 26 28;
+  --rf-950: 9 12 13;
+  --rf-1000: 0 0 0;
 
- :root {
-   /*
-   See css var + hsl color palette technique:
-   https://blog.maximeheckel.com/posts/the-power-of-composition-with-css-variables/
-    */
-   --ifm-font-family-base: "Roboto";
-   --site-color-favorite-background: #f6fdfd;
-   --site-color-tooltip: #fff;
-   --site-color-tooltip-background: #353738;
-   --site-color-svg-icon-favorite: #e9669e;
-   --site-color-checkbox-checked-bg: hsl(167deg 56% 73% / 25%);
-   --site-color-feedback-background: #fff;
-   --docusaurus-highlighted-code-line-bg: rgb(0 0 0 / 10%);
-   /* Use a darker color to ensure contrast, ideally we don't need important */
-   --ifm-breadcrumb-color-active: var(--ifm-color-primary-darker) !important;
-   --ifm-menu-color-active: var(--ifm-color-primary-darker) !important;
- }
- 
- html[data-theme='dark'] {
-   --site-color-feedback-background: #f0f8ff;
-   --site-color-favorite-background: #1d1e1e;
-   --site-color-checkbox-checked-bg: hsl(167deg 56% 73% / 10%);
-   --docusaurus-highlighted-code-line-bg: rgb(66 66 66 / 35%);
- }
- 
- /*
-  * This selector will be dynamically replaced by the color generator. Don't put
-  * other properties here.
-  */
- [data-theme='light'] {
-  --ifm-color-primary: #008682;
-  --ifm-color-primary-darker:#006461;
-  --ifm-color-primary-lighter: #00c0b5;
- }
- 
- /*
-  * This selector will be dynamically replaced by the color generator. Don't put
-  * other properties here.
-  */
- [data-theme='dark'] {
-   --ifm-color-primary: #00c0b5;
-   --ifm-color-primary-darker:#008682;
-   --ifm-color-primary-lighter: #80fffb;
- }
+  --rf-ground: 240 240 240;
+
+  /* Semantic tokens, written once as ramp references so they inherit the flip.
+     Step 700 rather than 500 carries text: the brand teal on the light ground
+     measures 1.8:1, well under AA. */
+  --rf-text: var(--rf-950);
+  --rf-accent-text: var(--rf-700);
+  --rf-accent-indicator: var(--rf-500);
+  --rf-surface-panel: rgb(var(--rf-100));
+  --rf-surface-line: rgb(var(--rf-200));
+  --rf-star: 212 167 44;
+  /* Tab panels and the active tab. White lifts off the #f0f0f0 ground; the dark
+     twin below sits just under the #222 one. `bg-white dark:bg-robot-100` in the
+     source — the one place a single ramp step cannot do the job. */
+  --rf-surface-card: rgb(var(--rf-0));
+
+  /* Type families. Swapping the body face is a one-line change here.
+     Source Code Pro is what robotframework.org runs; IBM Plex Sans is the
+     alternative if monospace running text proves tiring on long pages. */
+  --rf-ff-display: 'OCR-A', 'OCRA', 'Courier New', monospace;
+  /* Body face. Two options are loaded; swap this one line to switch.
+       IBM Plex Sans   — pairs with the Plex Mono used for code, easier on long prose
+       Source Code Pro — what robotframework.org runs (monospace running text)
+     'Source Code Pro', ui-monospace, 'SF Mono', Menlo, monospace */
+  --rf-ff-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --rf-ff-code: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --rf-ff-sans: 'JetBrains Mono';
+
+  --rf-r-sm: 4px;
+  --rf-r-md: 6px;
+  --rf-r-lg: 8px;
+
+  --hero-bg: linear-gradient(to bottom, rgb(var(--rf-0)), rgb(var(--rf-400)));
+
+  /* ---- Infima, derived FROM the ramp rather than kept as a second palette.
+     Because the ramp flips, these seven need no dark-mode twin. ---- */
+  --ifm-color-primary: rgb(var(--rf-700));
+  --ifm-color-primary-dark: rgb(var(--rf-800));
+  --ifm-color-primary-darker: rgb(var(--rf-900));
+  --ifm-color-primary-darkest: rgb(var(--rf-950));
+  --ifm-color-primary-light: rgb(var(--rf-600));
+  --ifm-color-primary-lighter: rgb(var(--rf-500));
+  --ifm-color-primary-lightest: rgb(var(--rf-400));
+
+  --ifm-font-family-base: var(--rf-ff-body);
+  --ifm-heading-font-family: var(--rf-ff-display);
+  --ifm-font-family-monospace: var(--rf-ff-code);
+
+  --ifm-background-color: rgb(var(--rf-ground));
+  --ifm-code-border-radius: var(--rf-r-md);
+  --ifm-global-radius: var(--rf-r-md);
+  --ifm-heading-font-weight: 400;
+
+  --site-color-favorite-background: #f6fdfd;
+  --site-color-tooltip: #fff;
+  --site-color-tooltip-background: #353738;
+  --site-color-svg-icon-favorite: #e9669e;
+  --site-color-checkbox-checked-bg: hsl(167deg 56% 73% / 25%);
+  --site-color-feedback-background: #fff;
+  --docusaurus-highlighted-code-line-bg: rgb(var(--rf-500) / 0.12);
+  --ifm-breadcrumb-color-active: var(--ifm-color-primary) !important;
+  --ifm-menu-color-active: var(--ifm-color-primary) !important;
+  
+  --ifm-navbar-link-color: var(--rf-1000);
+  --ifm-navbar-item-padding-vertical: 0rem;
+  --ifm-navbar-item-padding-horizontal: 0.7rem;
+  --ifm-navbar-height: 3rem;
+}
+
+/* The reversal. Docusaurus always stamps data-theme, so no media query needed. */
+html[data-theme='dark'] {
+  --rf-0: 0 0 0;
+  --rf-50: 9 12 13;
+  --rf-100: 18 26 28;
+  --rf-200: 29 48 47;
+  --rf-300: 31 102 98;
+  --rf-400: 1 150 143;
+  --rf-500: 0 192 181;
+  --rf-600: 46 203 194;
+  --rf-700: 92 214 207;
+  --rf-800: 184 227 224;
+  --rf-900: 204 230 227;
+  --rf-950: 230 248 246;
+  --rf-1000: 255 255 255;
+
+  --rf-ground: 34 34 34;
+  --rf-star: 227 179 65;
+
+  /* Re-declared on purpose: a var() inside a custom property resolves on the
+     element that DECLARES it, so the :root copies would keep light-ramp values
+     even after the ramp above is reversed. */
+  --rf-text: var(--rf-950);
+  --rf-accent-text: var(--rf-700);
+  --rf-accent-indicator: var(--rf-500);
+  --rf-surface-panel: rgb(var(--rf-100));
+  --rf-surface-line: rgb(var(--rf-200));
+  --rf-surface-card: rgb(var(--rf-100));
+
+  --ifm-background-surface-color: rgb(var(--rf-100));
+  --site-color-feedback-background: #f0f8ff;
+  --site-color-favorite-background: #1d1e1e;
+  --site-color-checkbox-checked-bg: hsl(167deg 56% 73% / 10%);
+}
  
  .header-github-link:hover {
    opacity: 0.6;
@@ -97,8 +243,36 @@
      no-repeat;
  }
  
+ /* The footer is a DARK ISLAND on a light page — the source project's `.on-dark`
+    pattern. The ramp is declared reversed here unconditionally: on a light page
+    that makes the island dark, and on an already-dark page it restates the values
+    the page has anyway, so it is a no-op. That is why there is no light-mode twin.
+    (The starter's #2b3137 was a blue-grey that fought the teal ground; simply
+    swapping in a ramp step gave a LIGHT footer still carrying Infima's
+    light-on-dark text colours, which is unreadable.) */
  .footer--dark {
-   --ifm-footer-background-color: #2b3137;
+   --rf-0: 0 0 0;
+   --rf-50: 9 12 13;
+   --rf-100: 18 26 28;
+   --rf-200: 29 48 47;
+   --rf-300: 31 102 98;
+   --rf-400: 1 150 143;
+   --rf-500: 0 192 181;
+   --rf-600: 46 203 194;
+   --rf-700: 92 214 207;
+   --rf-800: 184 227 224;
+   --rf-900: 204 230 227;
+   --rf-950: 230 248 246;
+   --rf-1000: 255 255 255;
+
+   /* Re-declared so they resolve against the reversed ramp on THIS element. */
+   --rf-accent-text: var(--rf-700);
+
+   --ifm-footer-background-color: rgb(var(--rf-100));
+   --ifm-footer-color: rgb(var(--rf-950));
+   --ifm-footer-link-color: rgb(var(--rf-900));
+   --ifm-footer-link-hover-color: rgb(var(--rf-accent-text));
+   --ifm-footer-title-color: rgb(var(--rf-accent-text));
  }
  
  .unique-tabs .tabs__item {
@@ -236,20 +410,93 @@
  }
 
  
+/* ============================================================================
+   TABS — the source site's TabBox. The card fill lives on the PANEL, and the
+   active tab carries the same fill and loses its bottom edge into it, so the
+   two read as one surface instead of two stacked boxes.
+   ========================================================================== */
+.theme-tabs-container,
+.tabs-container {
+  margin-bottom: var(--ifm-leading);
+}
+
 .tabs {
-  border-bottom: 1px solid var(--ifm-color-content-secondary);
-  background-color: var(--ifm-color-emphasis-100);
+  border-bottom: 0;
+  background: none;
+  /* Too many tabs scroll sideways rather than wrapping onto a second row. */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  position: relative;
+  z-index: 1;
+  /* Swallows the 1rem Infima puts on the panel wrapper (.margin-top--md) and
+     leaves a 1px overlap, so the active tab fuses with the panel below it.
+     Done here rather than on the panel: see the note above about !important
+     and cascade layers. */
+  margin-bottom: calc(-1rem - 1px);
 }
 
 .tabs__item {
-  --ifm-tabs-padding-vertical: 0.75rem;
-  --ifm-tabs-color-active: var(--ifm-color-content-secondary); 
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+  flex: 0 0 auto;
+  padding: 0.5rem 1rem;
+  font-family: var(--rf-ff-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  background: rgb(var(--rf-500) / 0.19);
+  border: 0;
+  /* Transparent rather than absent: the active tab swaps the colour in, and a
+     border appearing from nothing would shift every tab by two pixels. */
+  border-top: 2px solid rgb(var(--rf-500) / 0.18);
+  border-right: 1px solid rgb(var(--rf-500) / 0.18);
+  border-radius: var(--rf-r-sm) var(--rf-r-sm) 0 0;
+  color: inherit;
+}
+
+.tabs__item:hover {
+  background: rgb(var(--rf-500) / 0.19);
+  opacity: 0.85;
+}
+
+.tabs__item:focus-visible {
+  outline: 2px solid rgb(var(--rf-accent-text));
+  outline-offset: -2px;
 }
 
 .tabs__item--active {
-  background-color: var(--ifm-hover-overlay);
+  background: var(--rf-surface-card);
+  opacity: 1;
+  color: rgb(var(--rf-accent-text));
+  border-top-color: rgb(var(--rf-accent-indicator));
+  border-left: 1px solid rgb(var(--rf-700) / 0.25);
+  border-bottom: 0;
+}
+
+/* The panel: same fill as the active tab, fused to it by the -1px pull-up. */
+.tabs-container > div[role='tabpanel'],
+.tabs-container > .margin-top--md {
+  background: var(--rf-surface-card);
+  border: 1px solid rgb(var(--rf-700) / 0.25);
+  /* Only the top-left corner is squared: the strip starts flush left, so the
+     first tab always sits over that corner and a radius would curve out from
+     under it. The other three keep the radius. */
+  /* Longhands on purpose: the minifier strips the spaces between adjacent
+     var() calls in a shorthand, emitting `0 var(--a)var(--a)var(--a)`, which
+     only happens to still parse. */
+  border-top-left-radius: 0;
+  border-top-right-radius: var(--rf-r-md);
+  border-bottom-right-radius: var(--rf-r-md);
+  border-bottom-left-radius: var(--rf-r-md);
+  padding: 1rem;
+}
+
+/* Content sits ON the panel rather than bleeding to its edges, so the raised
+   card stays readable as one object. A lone code block loses only its outer
+   margin, so the panel's own padding sets the spacing.
+   Docusaurus nests it two levels down: .margin-top--md > [role=tabpanel] > block. */
+.tabs-container > .margin-top--md > [role='tabpanel'] > .theme-code-block:only-child {
+  margin: 0;
 }
 
 .section-content {
@@ -374,7 +621,7 @@
   background-color: var(--ifm-background-surface-color-hover);
 }
 .navbar {
-  padding: 12px 30px 12px 30px;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--ifm-background-surface-color);
 }
 
@@ -443,4 +690,274 @@
 .blog-wrapper article > header > h1,
 .blog-wrapper article > header > h2 {
   font-size: 2rem;
+}
+
+/* ============================================================================
+   HEADINGS — OCR-A, with the source site's tracking. Not uppercase: only the
+   hero on robotframework.org is, section heads there are sentence case.
+   ========================================================================== */
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6,
+article header h1,
+article header h2 {
+  font-family: var(--rf-ff-display);
+  font-weight: 600;
+  letter-spacing: -0.1em;
+  text-wrap: balance;
+}
+
+.markdown h1,
+article header h1,
+article header h2 {
+  letter-spacing: -0.1em;
+}
+
+/* Section heads take the accent, as they do on the source site. h1 stays ink:
+   a full-width teal page title reads as a banner rather than a heading. */
+.markdown h2,
+.markdown h3 {
+  color: rgb(var(--rf-accent-text));
+}
+
+/* ============================================================================
+   THE PLATE — shared editor chrome. On the source site one object sits behind
+   fenced code, the playground and the AI cards; here it dresses Docusaurus's
+   own CodeBlock markup, so no swizzle is required.
+   ========================================================================== */
+.theme-code-block {
+  --plate-chrome: rgb(var(--rf-500) / 0.09);
+  --plate-line: rgb(var(--rf-500) / 0.18);
+  --plate-tab: rgb(var(--rf-50));
+
+  border: 1px solid rgb(var(--rf-700) / 0.25);
+  border-radius: var(--rf-r-md);
+  box-shadow: none;
+  /* Clips the title bar into the rounded top corners. */
+  overflow: hidden;
+  background: var(--plate-tab);
+}
+
+/* The title bar becomes the filename tab, with traffic-light dots before it.
+   The dots are a pseudo-element, which is what lets this work without a
+   swizzled component. */
+.theme-code-block div[class*='codeBlockTitle_'] {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+  padding: 0 0.9rem 0 0;
+  border-bottom: 0;
+  background: var(--plate-chrome);
+  font-family: var(--rf-ff-body);
+  font-size: 0.8rem;
+  color: rgb(var(--rf-accent-text));
+}
+
+.theme-code-block div[class*='codeBlockTitle_']::before {
+  content: '';
+  flex: none;
+  width: 3.05rem;
+  height: 0.5rem;
+  margin: 0 0.15rem;
+  /* Three dots drawn as one repeated radial gradient. */
+  background-image: radial-gradient(circle 0.25rem at 0.75rem 50%, var(--plate-line) 99%, transparent 100%),
+                    radial-gradient(circle 0.25rem at 1.6rem 50%, var(--plate-line) 99%, transparent 100%),
+                    radial-gradient(circle 0.25rem at 2.45rem 50%, var(--plate-line) 99%, transparent 100%);
+  background-repeat: no-repeat;
+}
+
+/* The filename sits on the raised surface with the accent rail above it. */
+.theme-code-block div[class*='codeBlockTitle_'] {
+  position: relative;
+}
+
+.theme-code-block pre {
+  border-radius: 0;
+  font-family: var(--rf-ff-code);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+
+.theme-code-block div[class*='codeBlockContent_'] {
+  border-radius: 0;
+}
+
+/* Copy and word-wrap buttons: OCR-A, outlined, quiet until hovered. */
+.theme-code-block button[class*='copyButton_'],
+.theme-code-block button[class*='wordWrapButton_'] {
+  font-family: var(--rf-ff-display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  border: 1px solid rgb(var(--rf-500) / 0.35);
+  border-radius: var(--rf-r-sm);
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+}
+
+.theme-code-block button[class*='copyButton_']:hover,
+.theme-code-block button[class*='wordWrapButton_']:hover,
+.theme-code-block button[class*='copyButton_']:focus-visible {
+  opacity: 1;
+  color: rgb(var(--rf-accent-text));
+  border-color: rgb(var(--rf-accent-text));
+  background: transparent;
+}
+
+/* Marked lines: the brand pivot with a solid rail, matching the source site. */
+.theme-code-block .theme-code-block-highlighted-line {
+  background: rgb(var(--rf-500) / 0.12);
+  box-shadow: inset 2px 0 0 0 rgb(var(--rf-accent-indicator));
+}
+
+/* Inline code. */
+.markdown code:not([class*='codeBlock']):not(pre code) {
+  font-family: var(--rf-ff-code);
+  background: rgb(var(--rf-500) / 0.13);
+  border: 0;
+  border-radius: var(--rf-r-sm);
+  padding: 0.1em 0.35em;
+  font-size: 0.87em;
+}
+
+/* ============================================================================
+   PROSE ELEMENTS
+   ========================================================================== */
+.markdown table {
+  width: 100%;
+  display: table;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.markdown table th,
+.markdown table td {
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  border: 0;
+}
+
+.markdown table thead {
+  background: none;
+  border-bottom: 0;
+}
+
+.markdown table th {
+  font-family: var(--rf-ff-display);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: rgb(var(--rf-accent-text));
+  border-bottom: 1px solid rgb(var(--rf-300) / 0.4);
+}
+
+.markdown table td {
+  border-bottom: 1px solid rgb(var(--rf-700) / 0.25);
+}
+
+.markdown table tr {
+  background: none;
+  border: 0;
+}
+
+.markdown table tbody tr:hover {
+  background: rgb(var(--rf-500) / 0.08);
+}
+
+/* details / summary — a left rail that brightens to the pivot when open. */
+.markdown details,
+details.alert {
+  background: rgb(var(--rf-100) / 0.5);
+  border: 1px solid rgb(var(--rf-700) / 0.22);
+  border-left: 4px solid rgb(var(--rf-accent-text));
+  border-radius: var(--rf-r-sm);
+  box-shadow: none;
+}
+
+.markdown details[open],
+details.alert[open] {
+  border-left-color: rgb(var(--rf-accent-indicator));
+}
+
+.markdown blockquote {
+  border-left: 3px solid rgb(var(--rf-accent-indicator));
+  background: rgb(var(--rf-500) / 0.06);
+  padding: 0.8rem 1.1rem;
+  border-radius: 0 var(--rf-r-sm) var(--rf-r-sm) 0;
+}
+
+.markdown a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.markdown a:hover {
+  text-decoration: underline;
+}
+
+/* Admonitions inherit the ramp so they sit on the page rather than on top. */
+.theme-admonition {
+  border-radius: var(--rf-r-md);
+  border-left-width: 3px;
+}
+
+/* Navbar and sidebar pick up the ground, keeping one surface across the page. */
+.navbar {
+  background: rgb(var(--rf-0));
+  border-bottom: 1px solid rgb(var(--rf-700) / 0.18);
+  box-shadow: none;
+}
+
+.navbar__title {
+  font-family: var(--rf-ff-display);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: -0.1em;
+}
+
+.menu__link {
+  font-family: var(--rf-ff-body);
+}
+
+.navbar__link {
+  font-family: var(--rf-ff-sans);
+  font-weight: 600;
+}
+
+.hero {
+  background-image: var(--hero-bg);
+  color: rgb(var(--rf-1000))
+}
+
+.homepage-card {
+  background: rgb(var(--rf-100));
+}
+
+iframe {
+  border-radius: var(--rf-r-md);
+}
+
+img {
+  border-radius: var(--rf-r-md);
+  /* border: 1px solid var(--ifm-color-emphasis-200); */
+}
+
+.navbar__logo img {
+  border-radius: 0px;
+  border: 0px;
+}
+
+/* The code surface comes from the ramp, not from the syntax theme — the same
+   `robot-100 / robot-50` pair the source site uses — so the light and dark
+   token palettes sit on a surface that belongs to the page. */
+.theme-code-block pre[class*='prism-code'] {
+  background: rgb(var(--rf-100)) !important;
+}
+
+html[data-theme='dark'] .theme-code-block pre[class*='prism-code'] {
+  background: rgb(var(--rf-50)) !important;
 }
