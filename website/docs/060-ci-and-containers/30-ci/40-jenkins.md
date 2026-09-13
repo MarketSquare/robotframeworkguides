@@ -61,57 +61,58 @@ pipeline {
 
 ### Jenkinsfile with parameters and multiple stages
 
+:::note[Declarative syntax]
+A `pipeline { }` block may only contain sections, directives, steps and assignment statements, so build parameters belong in the `parameters` directive — not in a `properties([parameters([...])])` step — and a bare `def` cannot sit at pipeline level either. See the [Jenkins Pipeline syntax reference](https://www.jenkins.io/doc/book/pipeline/syntax/#declarative-pipeline). Values that have to survive from one stage to the next go into `environment` (or `env`), because a variable declared inside a `script` block is gone when that stage ends.
+:::
+
 ```groovy
 pipeline {
-    properties([
-            parameters([
-                    choice(choices: ['test','staging'], description: 'Environment to run the tests against', name: 'environment'),
-                    string(name: 'INCLUDE', defaultValue: 'valid_loginORinvalid_login', description: 'Specify which tags you want to run (e.g. valid_login)'),
-                    string(name: 'EXCLUDE', description: 'Specify if you want to exclude tests by category tags'),
-                    string(name: 'FOLDER', defaultValue: 'tests', description: 'Specify the folder for tests (e.g. . for current dir'),
-                    string(name: 'BRANCH', defaultValue: 'main', description: 'Specify the branch for tests (e.g. main')
-            ])
-    ])
-
-    // -- Script arguments --------------------------------
-    def include = "${params.INCLUDE}"
-    def exclude = "${params.EXCLUDE}"
-    def folder = "${params.FOLDER}"
-    def branch = "${params.BRANCH}"
-    def args = ""
-    // ----------------------------------------------------
-
     agent { label 'robot' } // how is your Jenkins agent labeled, so that right kind of agent is used for execution
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['test', 'staging'], description: 'Environment to run the tests against')
+        string(name: 'INCLUDE', defaultValue: 'valid_loginORinvalid_login', description: 'Specify which tags you want to run (e.g. valid_login)')
+        string(name: 'EXCLUDE', defaultValue: '', description: 'Specify if you want to exclude tests by category tags')
+        string(name: 'FOLDER', defaultValue: 'tests', description: 'Specify the folder for tests (e.g. . for current dir)')
+        string(name: 'BRANCH', defaultValue: 'main', description: 'Specify the branch for tests (e.g. main)')
+    }
+
+    environment {
+        // Filled in by the "Define args" stage below and read again in "Run Robot tests".
+        ROBOT_ARGS = ''
+    }
 
     stages {
         stage('Checkout') {
             steps {
                 script {
-                    // checkout your code here
+                    // checkout your code here, e.g. the branch in params.BRANCH
                 }
             }
         }
         stage('Define args') {
             steps {
                 script {
-                    if (!include.isEmpty()) {
-                        args += " -i $include"
+                    def args = ''
+                    if (params.INCLUDE) {
+                        args += " -i ${params.INCLUDE}"
                     }
-                    if (!exclude.isEmpty()) {
-                        args += " -e $exclude"
+                    if (params.EXCLUDE) {
+                        args += " -e ${params.EXCLUDE}"
                     }
-                    if (!folder.isEmpty()) {
-                        args += " $folder"
+                    if (params.FOLDER) {
+                        args += " ${params.FOLDER}"
                     } else {
-                        args += " ."
+                        args += ' .'
                     }
+                    env.ROBOT_ARGS = args
                 }
             }
         }
         stage('Run Robot tests') {
             steps {
                 sh """
-                    robot -d test_results ${args}   # etc.
+                    robot -d test_results ${env.ROBOT_ARGS}   # etc.
                 """
             }
             post {

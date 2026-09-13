@@ -9,7 +9,10 @@ Get Bookings from Restful Booker
     ${response}    GET    https://restful-booker.herokuapp.com/booking    ${body}
     Status Should Be    200
     Log List    ${response.json()}
-    FOR  ${booking}  IN  @{response.json()}
+    # The demo API returns every matching booking ever created by anyone - over a
+    # thousand today. Look at the first few instead of one request per booking.
+    ${bookings}    Get Slice From List    ${response.json()}    0    5
+    FOR    ${booking}    IN    @{bookings}
         ${response}    GET    https://restful-booker.herokuapp.com/booking/${booking}[bookingid]
         TRY
             Log    ${response.json()}

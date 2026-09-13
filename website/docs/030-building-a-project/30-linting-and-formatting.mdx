@@ -66,13 +66,19 @@ In `pyproject.toml` and `robot.toml`, settings live under `[tool.robocop]`; a st
 exclude = ["**/deprecated/**"]
 
 [tool.robocop.lint]
-select = ["all"]
+select = ["ALL"]
 ignore = ["line-too-long"]
 
 [tool.robocop.format]
-select = ["NormalizeNewLines"]
+extend-select = ["NormalizeNewLines"]
 line_length = 120
 ```
+
+:::caution[`select` is exclusive, and a wrong value fails silently]
+`select` **replaces** the default set rather than adding to it, so `[tool.robocop.format] select = ["NormalizeNewLines"]` would switch off every other formatter. Use `extend-select` when you want to add to the defaults, as above.
+
+Values are also matched literally: the magic value that selects every lint rule is the uppercase `ALL`, and a mistyped one is a silent no-op. With `select = ["all"]` Robocop prints `Option value 'all' from '--select' did not match with any rule name or id.` followed by `No issues found.` and exits **0** — so a CI gate built on it can never fail. Check that a fresh config actually reports the violations you expect before you rely on it.
+:::
 
 Individual rule parameters can be tuned with `--configure` (or `-c`) on the command line, or the equivalent `configure` array in the config file — both use the same `rule-name.parameter=value` syntax:
 
@@ -85,8 +91,10 @@ You can also disable a rule for a single line or block directly in source with a
 ```robotframework
 *** Keywords ***
 Legacy Keyword
-    Some Old Keyword    argument    # robocop: disable=deprecated-keyword
+    Some Old Keyword    argument    # robocop: off=deprecated-run-keyword-if
 ```
+
+The keywords are `off=` and `on=`, and they take rule **names** or IDs — `# robocop: disable=…` is pre-6.0 syntax that current versions ignore without a warning, as does any name that is not an existing rule. Use `robocop list rules` to look the name up.
 
 Commit the config file alongside the code so everyone — and CI — picks up the same rules.
 

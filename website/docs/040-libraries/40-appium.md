@@ -5,21 +5,21 @@ description: Use AppiumLibrary to automate native, hybrid, and mobile-web Androi
 tags: [libraries, mobile]
 content_type: how-to
 status: current
-applicable_versions: "Requires Python 3.7+, per this page's text below (not independently re-verified against the current AppiumLibrary release)."
+applicable_versions: "AppiumLibrary 3.2.1 declares support for Python 3.9-3.13; its Appium-Python-Client dependency requires Python 3.10+ from version 6.0 on."
 ---
 
 ## Introduction
 
 Choose [AppiumLibrary](https://github.com/serhatbolsu/robotframework-appiumlibrary) when you need to automate a native, hybrid, or mobile-web app on an Android or iOS device or emulator/simulator. It is an appium testing library for [Robot Framework](https://robotframework.org/). Library can be downloaded from [PyPI](https://pypi.org/project/robotframework-appiumlibrary/).  
 It uses Appium to communicate with Android and iOS applications similar to how Selenium WebDriver talks to a web browser.  
-Version 3.2.1 supports Python 3.9 to 3.13.
-
-:::tip[Mobile Testing guide]
-For setting up Appium, emulators and simulators, finding good locators, and keeping a mobile suite stable and fast, see the [Mobile Testing](../mobile_testing/overview.mdx) section.
-:::
+AppiumLibrary 3.2.1 declares support for Python 3.9 through 3.13. Its Appium Python Client dependency requires Python 3.10 or newer from version 6.0 on, so use **Python 3.10+** unless you deliberately pin an older client.
 
 :::note[Before you start]
 This page assumes Robot Framework is installed. See [Install](/docs/start-here/install). AppiumLibrary also requires a running Appium server and a configured device/emulator — see Device Setup below.
+:::
+
+:::tip[Mobile Testing guide]
+For setting up Appium, emulators and simulators, finding good locators, and keeping a mobile suite stable and fast, see the [Mobile Testing](/docs/mobile_testing/overview) section.
 :::
 
 ### Tutorial Videos about RF and Appium
@@ -40,9 +40,13 @@ Install with pip:
 
 ## Device Setup
 
-After installing the library, you still need the Appium server, a driver for your platform, and a simulator/emulator or real device to use in tests. iOS and Android have separate paths to follow: see [Environment setup](../mobile_testing/environment_setup.mdx) in the Mobile Testing section, or the [Appium driver quickstart](https://appium.io/docs/en/latest/quickstart/uiauto2-driver/).
+After installing the library, you still need the Appium server, a driver for your platform, and a simulator/emulator or real device to use in tests. iOS and Android have separate paths to follow: see [Environment setup](/docs/mobile_testing/environment_setup) in the Mobile Testing section, or the [Appium driver quickstart](https://appium.io/docs/en/latest/quickstart/uiauto2-driver/).
 
 ## Example
+
+:::tip[Appium 2 and 3 serve the WebDriver protocol at `/`]
+Appium 1 served it under `/wd/hub`. Appium 2 removed that prefix, so the server URL is `http://127.0.0.1:4723` — pointing `Open Application` at `http://127.0.0.1:4723/wd/hub` makes the session request return 404 against a default Appium 2 or 3 server. If you need the old path for a legacy setup, start the server with `appium --base-path=/wd/hub`.
+:::
 
 ```robotframework
 *** Settings ***

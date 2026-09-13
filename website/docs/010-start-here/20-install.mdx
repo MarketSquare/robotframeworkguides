@@ -66,7 +66,7 @@ Open a terminal by either
 
 ```bash
 sudo apt update
-sudo apt install python3 python3-pip
+sudo apt install python3 python3-pip python3-venv
 python3 -V
 ```
 </TabItem>
@@ -82,9 +82,12 @@ Install homebrew
 Follow instructions to add brew to path
 (Those are shown after homebrew installation)
 
+The commands below use `/opt/homebrew`, the Homebrew prefix on Apple Silicon Macs.
+On an Intel Mac the prefix is `/usr/local` — use whichever path Homebrew printed at the end of the installation.
+
 ```bash
-echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> $HOME/.profile
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> $HOME/.zprofile
+eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
 Install pyenv
@@ -93,12 +96,14 @@ Install pyenv
 brew install pyenv
 ```
 
-Add pyenv to Path
+Add pyenv to Path.
+macOS uses `zsh` as its default shell, so these lines go into `~/.zshrc`.
+If you have switched your shell to `bash`, write them to `~/.bashrc` instead.
 
 ```bash
-echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.bashrc
-echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.bashrc
-echo 'eval "$(pyenv init -)"' >> ~/.bashrc
+echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.zshrc
+echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.zshrc
+echo 'eval "$(pyenv init -)"' >> ~/.zshrc
 eval "$(pyenv init -)"
 ```
 
@@ -199,6 +204,13 @@ You should see something like
 ```bash
 Robot Framework 5.x.y (Python 3.x.y)
 ```
+
+:::warning[On Debian and Ubuntu the global install is blocked on purpose]
+On Debian 12, Ubuntu 23.04 and newer, `pip install robotframework` outside a virtual environment stops with `error: externally-managed-environment`.
+That is intentional ([PEP 668](https://peps.python.org/pep-0668/)): the system Python belongs to `apt`, and pip refuses to write into it.
+On those systems the virtual environment route below is the one that works — and it is the recommended approach everywhere anyway.
+:::
+
 ### Install Robot Framework in a Virtual Environment
 
 <Tabs>
@@ -223,12 +235,12 @@ Robot Framework 5.x.y (Python 3.x.y)
 ```
 
 You can type `pip show robotframework` to get more information about the installed version of Robot Framework and the install location.  
-The virtual environment can be deactivated by typing `venv\Scripts\deactivate.bat`.
+The virtual environment can be deactivated by typing `.venv\Scripts\deactivate.bat`.
 
 If you prefer to use `PowerShell` instead of `cmd`, you can use the following commands for activating and deactivating the virtual environment:  
 
-- Activate: `venv\Scripts\activate.ps1`
-- Deactivate: `venv\Scripts\deactivate.ps1`  
+- Activate: `.venv\Scripts\Activate.ps1`
+- Deactivate: `deactivate`  
 
 </TabItem>
 
@@ -252,7 +264,7 @@ You should see something like
 Robot Framework 5.x.y (Python 3.x.y)
 ```
 
-The virtual environment can be deactivated by typing `source .venv/bin/deactivate`.
+The virtual environment can be deactivated by typing `deactivate`.
 
 </TabItem>
 
@@ -292,7 +304,7 @@ You should see something like
 Robot Framework 5.x.y (Python 3.x.y)
 ```
 
-The virtual environment can be deactivated by typing `source .venv/bin/deactivate`.
+The virtual environment can be deactivated by typing `deactivate`.
 </TabItem>
 </Tabs>
 

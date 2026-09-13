@@ -1,0 +1,253 @@
+{
+ "renames": {
+  "website/docs/getting_started/testing.mdx": "website/docs/10-start-here/20-install.mdx",
+  "website/docs/getting_started/rpa.md": "website/docs/10-start-here/30-rpa-with-robot-framework.md",
+  "website/docs/getting_started/how_to_write_rf.mdx": "website/docs/10-start-here/50-your-first-suite.mdx",
+  "website/docs/getting_started/videos.mdx": "website/docs/10-start-here/70-learning-resources.mdx",
+  "website/docs/about/about_us.md": "website/docs/100-about/10-about_us.md",
+  "website/docs/testcase_styles/bdd.mdx": "website/docs/20-authoring/10-bdd-style.mdx",
+  "website/docs/testcase_styles/datadriven.mdx": "website/docs/20-authoring/20-data-driven.mdx",
+  "website/docs/variables.mdx": "website/docs/20-authoring/30-variables.mdx",
+  "website/docs/examples/project_structure.mdx": "website/docs/30-building-a-project/10-project-structure.mdx",
+  "website/docs/style_guide.md": "website/docs/30-building-a-project/70-style-guide.md",
+  "website/docs/different_libraries/how_to_find_library.md": "website/docs/40-libraries/10-how-to-choose.md",
+  "website/docs/different_libraries/rpa.md": "website/docs/40-libraries/30-rpa-framework.md",
+  "website/docs/different_libraries/appium.md": "website/docs/40-libraries/40-appium.md",
+  "website/docs/different_libraries/browser.md": "website/docs/40-libraries/50-browser.md",
+  "website/docs/different_libraries/database.md": "website/docs/40-libraries/60-database.md",
+  "website/docs/different_libraries/requests.md": "website/docs/40-libraries/70-requests.md",
+  "website/docs/different_libraries/selenium.md": "website/docs/40-libraries/80-selenium.md",
+  "website/docs/different_libraries/standard.mdx": "website/docs/40-libraries/90-standard.mdx",
+  "website/docs/parallel.mdx": "website/docs/50-execution/20-parallel-execution.mdx",
+  "website/docs/flaky_tests.md": "website/docs/50-execution/30-rerunning-failed.md",
+  "website/docs/using_rf_in_ci_systems/docker.md": "website/docs/60-ci-and-containers/10-docker.md",
+  "website/docs/using_rf_in_ci_systems/playground.md": "website/docs/60-ci-and-containers/20-playground.md",
+  "website/docs/using_rf_in_ci_systems/ci/azure-devops.md": "website/docs/60-ci-and-containers/30-ci/10-azure-devops.md",
+  "website/docs/using_rf_in_ci_systems/ci/github-actions.md": "website/docs/60-ci-and-containers/30-ci/20-github-actions.md",
+  "website/docs/using_rf_in_ci_systems/ci/gitlab.md": "website/docs/60-ci-and-containers/30-ci/30-gitlab.md",
+  "website/docs/using_rf_in_ci_systems/ci/jenkins.md": "website/docs/60-ci-and-containers/30-ci/40-jenkins.md",
+  "website/docs/using_rf_in_ci_systems/ci/ci.mdx": "website/docs/60-ci-and-containers/30-ci/index.mdx",
+  "website/docs/reporting_test_results/robot_framework_dashboard.md": "website/docs/70-reporting/50-robot_framework_dashboard.md",
+  "website/docs/extending_robot_framework/custom-libraries/non-python_library.md": "website/docs/80-extending/20-custom-libraries/10-non-python_library.md",
+  "website/docs/extending_robot_framework/custom-libraries/python_library.md": "website/docs/80-extending/20-custom-libraries/20-python_library.md",
+  "website/docs/parsing_results.md": "website/docs/80-extending/30-parsing-results.md",
+  "website/docs/extending_robot_framework/listeners_prerun_api/listeners.md": "website/docs/80-extending/40-listeners.md",
+  "website/docs/extending_robot_framework/listeners_prerun_api/prerunmodifier.md": "website/docs/80-extending/50-prerunmodifier.md",
+  "website/docs/extending_robot_framework/listeners_prerun_api/rf-api.md": "website/docs/80-extending/60-rf-api.md"
+ },
+ "shift": {
+  "website/docs/10-start-here/20-install.mdx": -1,
+  "website/docs/10-start-here/30-rpa-with-robot-framework.md": -1,
+  "website/docs/10-start-here/50-your-first-suite.mdx": -1,
+  "website/docs/10-start-here/70-learning-resources.mdx": -1,
+  "website/docs/100-about/10-about_us.md": -1,
+  "website/docs/20-authoring/10-bdd-style.mdx": 0,
+  "website/docs/20-authoring/20-data-driven.mdx": 0,
+  "website/docs/20-authoring/30-variables.mdx": 0,
+  "website/docs/30-building-a-project/10-project-structure.mdx": 0,
+  "website/docs/30-building-a-project/70-style-guide.md": -1,
+  "website/docs/40-libraries/10-how-to-choose.md": -1,
+  "website/docs/40-libraries/30-rpa-framework.md": -1,
+  "website/docs/40-libraries/40-appium.md": 0,
+  "website/docs/40-libraries/50-browser.md": 0,
+  "website/docs/40-libraries/60-database.md": 0,
+  "website/docs/40-libraries/70-requests.md": 0,
+  "website/docs/40-libraries/80-selenium.md": 0,
+  "website/docs/40-libraries/90-standard.mdx": 0,
+  "website/docs/50-execution/20-parallel-execution.mdx": 0,
+  "website/docs/50-execution/30-rerunning-failed.md": 0,
+  "website/docs/60-ci-and-containers/10-docker.md": -1,
+  "website/docs/60-ci-and-containers/20-playground.md": -1,
+  "website/docs/60-ci-and-containers/30-ci/10-azure-devops.md": 0,
+  "website/docs/60-ci-and-containers/30-ci/20-github-actions.md": 0,
+  "website/docs/60-ci-and-containers/30-ci/30-gitlab.md": 0,
+  "website/docs/60-ci-and-containers/30-ci/40-jenkins.md": 0,
+  "website/docs/60-ci-and-containers/30-ci/index.mdx": -1,
+  "website/docs/70-reporting/50-robot_framework_dashboard.md": -1,
+  "website/docs/80-extending/20-custom-libraries/10-non-python_library.md": -1,
+  "website/docs/80-extending/20-custom-libraries/20-python_library.md": -1,
+  "website/docs/80-extending/30-parsing-results.md": 0,
+  "website/docs/80-extending/40-listeners.md": 0,
+  "website/docs/80-extending/50-prerunmodifier.md": 0,
+  "website/docs/80-extending/60-rf-api.md": 0
+ },
+ "bybase": {
+  "index.mdx": [
+   "docs/index.mdx",
+   "docs/010-start-here/40-editors/index.mdx",
+   "docs/060-ci-and-containers/30-ci/index.mdx"
+  ],
+  "rpa-with-robot-framework.mdx": [
+   "docs/010-start-here/30-rpa-with-robot-framework.mdx"
+  ],
+  "learning-resources.mdx": [
+   "docs/010-start-here/70-learning-resources.mdx"
+  ],
+  "run-and-read-results.mdx": [
+   "docs/010-start-here/60-run-and-read-results.mdx"
+  ],
+  "your-first-suite.mdx": [
+   "docs/010-start-here/50-your-first-suite.mdx"
+  ],
+  "what-is-robot-framework.mdx": [
+   "docs/010-start-here/10-what-is-robot-framework.mdx"
+  ],
+  "install.mdx": [
+   "docs/010-start-here/20-install.mdx"
+  ],
+  "robot_framework_metrics.md": [
+   "docs/070-reporting/40-robot_framework_metrics.md"
+  ],
+  "report_portal.md": [
+   "docs/070-reporting/10-report_portal.md"
+  ],
+  "allure.md": [
+   "docs/070-reporting/20-allure.md"
+  ],
+  "robot_framework_dashboard.md": [
+   "docs/070-reporting/50-robot_framework_dashboard.md"
+  ],
+  "grafana.md": [
+   "docs/070-reporting/30-grafana.md"
+  ],
+  "style-guide.md": [
+   "docs/030-building-a-project/70-style-guide.md"
+  ],
+  "documenting-keywords.mdx": [
+   "docs/030-building-a-project/50-documenting-keywords.mdx"
+  ],
+  "tags-and-selection.mdx": [
+   "docs/030-building-a-project/40-tags-and-selection.mdx"
+  ],
+  "project-structure.mdx": [
+   "docs/030-building-a-project/10-project-structure.mdx"
+  ],
+  "configuration-and-environments.mdx": [
+   "docs/030-building-a-project/60-configuration-and-environments.mdx"
+  ],
+  "linting-and-formatting.mdx": [
+   "docs/030-building-a-project/30-linting-and-formatting.mdx"
+  ],
+  "dependency-management.mdx": [
+   "docs/030-building-a-project/20-dependency-management.mdx"
+  ],
+  "insurance.mdx": [
+   "docs/090-examples/20-insurance.mdx"
+  ],
+  "todo.mdx": [
+   "docs/090-examples/50-todo.mdx"
+  ],
+  "restfulbooker.mdx": [
+   "docs/090-examples/40-restfulbooker.mdx"
+  ],
+  "mfa_login.mdx": [
+   "docs/090-examples/30-mfa_login.mdx"
+  ],
+  "overview.mdx": [
+   "docs/090-examples/10-overview.mdx",
+   "docs/040-libraries/20-overview.mdx"
+  ],
+  "bdd-style.mdx": [
+   "docs/020-authoring/10-bdd-style.mdx"
+  ],
+  "data-driven.mdx": [
+   "docs/020-authoring/20-data-driven.mdx"
+  ],
+  "variables.mdx": [
+   "docs/020-authoring/30-variables.mdx"
+  ],
+  "about_us.md": [
+   "docs/100-about/10-about_us.md"
+  ],
+  "contribute.md": [
+   "docs/100-about/20-contribute.md"
+  ],
+  "standard.mdx": [
+   "docs/040-libraries/90-standard.mdx"
+  ],
+  "requests.md": [
+   "docs/040-libraries/70-requests.md"
+  ],
+  "selenium.md": [
+   "docs/040-libraries/80-selenium.md"
+  ],
+  "browser.md": [
+   "docs/040-libraries/50-browser.md"
+  ],
+  "how-to-choose.md": [
+   "docs/040-libraries/10-how-to-choose.md"
+  ],
+  "appium.md": [
+   "docs/040-libraries/40-appium.md"
+  ],
+  "rpa-framework.md": [
+   "docs/040-libraries/30-rpa-framework.md"
+  ],
+  "database.md": [
+   "docs/040-libraries/60-database.md"
+  ],
+  "debugging-and-troubleshooting.mdx": [
+   "docs/050-execution/40-debugging-and-troubleshooting.mdx"
+  ],
+  "parallel-execution.mdx": [
+   "docs/050-execution/20-parallel-execution.mdx"
+  ],
+  "command-line.mdx": [
+   "docs/050-execution/10-command-line.mdx"
+  ],
+  "rerunning-failed.md": [
+   "docs/050-execution/30-rerunning-failed.md"
+  ],
+  "parsing-results.md": [
+   "docs/080-extending/30-parsing-results.md"
+  ],
+  "prerunmodifier.md": [
+   "docs/080-extending/50-prerunmodifier.md"
+  ],
+  "overview.md": [
+   "docs/080-extending/10-overview.md"
+  ],
+  "listeners.md": [
+   "docs/080-extending/40-listeners.md"
+  ],
+  "rf-api.md": [
+   "docs/080-extending/60-rf-api.md"
+  ],
+  "playground.md": [
+   "docs/060-ci-and-containers/20-playground.md"
+  ],
+  "docker.md": [
+   "docs/060-ci-and-containers/10-docker.md"
+  ],
+  "pycharm.mdx": [
+   "docs/010-start-here/40-editors/20-pycharm.mdx"
+  ],
+  "vscode.mdx": [
+   "docs/010-start-here/40-editors/10-vscode.mdx"
+  ],
+  "releasing_your_own_libraries.md": [
+   "docs/080-extending/20-custom-libraries/30-releasing_your_own_libraries.md"
+  ],
+  "python_library.md": [
+   "docs/080-extending/20-custom-libraries/20-python_library.md"
+  ],
+  "non-python_library.md": [
+   "docs/080-extending/20-custom-libraries/10-non-python_library.md"
+  ],
+  "gitlab.md": [
+   "docs/060-ci-and-containers/30-ci/30-gitlab.md"
+  ],
+  "azure-devops.md": [
+   "docs/060-ci-and-containers/30-ci/10-azure-devops.md"
+  ],
+  "github-actions.md": [
+   "docs/060-ci-and-containers/30-ci/20-github-actions.md"
+  ],
+  "teamcity.md": [
+   "docs/060-ci-and-containers/30-ci/50-teamcity.md"
+  ],
+  "jenkins.md": [
+   "docs/060-ci-and-containers/30-ci/40-jenkins.md"
+  ]
+ }
+}

@@ -126,6 +126,9 @@ You can use it to access the whole list variable `my_list` or to access a specif
 Example:
 
 ```robotframework
+*** Settings ***
+Library    Collections
+
 *** Variables ***
 @{my_list}    Apple    Banana    Orange
 
@@ -202,7 +205,7 @@ AREA2 = get_area(2)
 
 `.yaml` (or `.yml`) files will be interpreted as a dictionary.
 
-```yaml title="YamlVariables.yml"
+```yaml title="YamlVariables.yaml"
 # These are scalars:
 base_url: https://qaserver.mycompany.com:8080
 admin_user: iAmAdMiN

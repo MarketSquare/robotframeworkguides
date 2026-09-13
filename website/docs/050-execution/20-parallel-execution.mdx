@@ -61,7 +61,7 @@ If no number pro processes is given, the default number of processes is used.
 <summary>Command Line Options</summary>
 ```bash
 pabot [--verbose|--testlevelsplit|--command .. --end-command|
-   --processes num|--pabotlib|--pabotlibhost host|--pabotlibport port|
+   --processes num|--no-pabotlib|--pabotlibhost host|--pabotlibport port|
    --shard i/n|
    --artifacts extensions|--artifactsinsubfolders|
    --resourcefile file|--argumentfile[num] file|--suitesfrom file]
@@ -86,13 +86,12 @@ Supports all [Robot Framework command line options](https://robotframework.org/r
 --processes   [NUMBER OF PROCESSES]\
   How many parallel executors to use (default max of 2 and cpu count)
 
---pabotlib\
-  Start PabotLib remote server. This enables locking and resource distribution between parallel test executions.
+--no-pabotlib\
+  Since Pabot 5.x the PabotLib remote server is **started by default**, which is what enables locking and resource distribution between parallel test executions. Use `--no-pabotlib` to disable it if you do not need those features. (The old `--pabotlib` flag still exists and is now a no-op, because it only requests what already happens; combining it with `--no-pabotlib` is an error.)
 
 --pabotlibhost   [HOSTNAME]\
-  Host name of the PabotLib remote server (default is 127.0.0.1)
-  If used with --pabotlib option, will change the host listen address of the created remote server (see https://github.com/robotframework/PythonRemoteServer)
-  If used without the --pabotlib option, will connect to already running instance of the PabotLib remote server in the given host. The remote server can be also started and executed separately from pabot instances:
+  Connect to an **already running** PabotLib remote server at the given host instead of starting a local one (default is 127.0.0.1).
+  Passing this option automatically disables the local PabotLib server start — so use it only when a server is already running somewhere. The remote server can be started and executed separately from pabot instances:
 
 ```bash
 python -m pabot.pabotlib \<path_to_resourcefile\> \<host\> \<port\>
@@ -102,7 +101,7 @@ python -m pabot.pabotlib resource.txt 192.168.1.123 8271
 
 --pabotlibport   [PORT]\
   Port number of the PabotLib remote server (default is 8270)
-  See --pabotlibhost for more information
+  See --pabotlibhost for more information. If the port is set to `0` and `--pabotlibhost` is left at its default, a free port on localhost is assigned automatically.
 
 --resourcefile   [FILEPATH]\
   Indicator for a file that can contain shared variables for distributing resources. This needs to be used together with pabotlib option. Resource file syntax is same as Windows ini files. Where a section is a shared set of variables.
@@ -147,7 +146,7 @@ pabot --exclude FOO directory_to_tests
 pabot --command java -jar robotframework.jar --end-command --include SMOKE tests
 pabot --processes 10 tests
 pabot --pabotlibhost 192.168.1.123 --pabotlibport 8271 --processes 10 tests
-pabot --pabotlib --pabotlibhost 192.168.1.111 --pabotlibport 8272 --processes 10 tests
+pabot --no-pabotlib tests
 pabot --artifacts png,mp4,txt --artifactsinsubfolders directory_to_tests
 ```
 </details>
@@ -198,12 +197,12 @@ Will run both suites in parallel, but will execute test cases sequentially.
 
 Will run both suites in parallel and will execute test cases in parallel.
 
-If `Test Suite Setups` and `Test Suite Teardowns` are used, they will be executed for each instance of the suite.
+If `Suite Setups` and `Suite Teardowns` are used, they will be executed for each instance of the suite.
 
 ```robotframework title="tests/SuiteA.robot"
 *** Settings ***
-Test Suite Setup    Log    Suite A Setup
-Test Suite Teardown    Log    Suite A Teardown
+Suite Setup    Log    Suite A Setup
+Suite Teardown    Log    Suite A Teardown
 Test Setup    Log    Test Setup
 Test Teardown    Log    Test Teardown
 
@@ -221,7 +220,7 @@ Test Case 3
     Sleep   10s
 ```
 
-When executed with the `--testlevelsplit` option, the `Test Suite Setup` and `Test Suite Teardown` will also be executed once for each parallel instance of the suite.
+When executed with the `--testlevelsplit` option, the `Suite Setup` and `Suite Teardown` will also be executed once for each parallel instance of the suite.
 The `Test Setup` and `Test Teardown` will be executed for each test case.
 
 ```bash

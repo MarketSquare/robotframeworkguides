@@ -41,7 +41,7 @@ There are libraries out there for general Windows desktop automation or image-ba
 
 - [FlaUI](https://github.com/GDATASoftwareAG/robotframework-flaui)
 - [Sikuli Library](https://github.com/rainmanwy/robotframework-SikuliLibrary)
-- [White Library](https://github.com/Omenia/robotframework-whitelibrary)
+- [White Library](https://github.com/Omenia/robotframework-whitelibrary) — **legacy, unmaintained.** The underlying White automation framework was deprecated in December 2019, and the wrapper's last release is 1.6.0 from 2019-09-02. Its own README recommends migrating away. For new Windows desktop projects, use [FlaUI](https://github.com/GDATASoftwareAG/robotframework-flaui) or [PlatynUI](https://github.com/imbus/robotframework-platynui) (both listed here and actively released) instead.
 - [PlatynUI](https://github.com/imbus/robotframework-platynui)
 - [ImageHorizon Library](https://github.com/eficode/robotframework-imagehorizonlibrary)
 - [Zoomba Library](https://github.com/Accruent/robotframework-zoomba)

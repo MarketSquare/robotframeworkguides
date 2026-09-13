@@ -12,7 +12,7 @@ applicable_versions: version-independent
 This page assumes Robot Framework is installed. See [Install](/docs/start-here/install).
 :::
 
-The Libraries which are part of the **Standard Library** are distributed with Robot Framework Core, so there is nothing extra to install — reach for them before adding a third-party library.  
+The Libraries which are part of the **Standard Library** are distributed with Robot Framework Core, so in nearly every case there is nothing extra to install — reach for them before adding a third-party library. The one exception is `Telnet`, which needs a separate package on Python 3.13 and newer; see the note below.  
 The **BuiltIn** library is the most important library of the Standard Library and is available by default.  
 Other libraries are available by importing them.
 
@@ -31,6 +31,16 @@ Library  String
 Library  Telnet
 Library  XML
 ```
+
+:::note[`Telnet` needs an extra package on Python 3.13+]
+`Telnet` is the only standard library with a dependency outside Robot Framework: it uses Python's `telnetlib` module, which was removed from the standard library in Python 3.13. On Python 3.13 and newer, importing it fails with `ModuleNotFoundError: No module named 'telnetlib'`. Robot Framework's own `Telnet` documentation points to a drop-in replacement package:
+
+```
+pip install telnetlib-313-and-up
+```
+
+After installing it, `Library    Telnet` works again. On Python 3.12 and older, nothing extra is needed.
+:::
 
 ## Examples
 

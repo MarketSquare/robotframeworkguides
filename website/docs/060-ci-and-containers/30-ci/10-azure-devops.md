@@ -4,7 +4,7 @@ description: How to run a Robot Framework suite in an Azure DevOps pipeline and 
 tags: [ci, azure-devops]
 content_type: how-to
 status: current
-applicable_versions: "uses the legacy PublishBuildArtifacts@1 task and pins Python 3.10"
+applicable_versions: "the example runs on a Microsoft-hosted ubuntu-latest agent and pins Python 3.12; PublishBuildArtifacts@1 still works, but PublishPipelineArtifact@1 is faster"
 ---
 
 # Azure DevOps
@@ -32,7 +32,7 @@ trigger: none
 pr: none
 
 pool:
-  name: 'Your Agent Pool'  # Replace with your agent pool name
+  vmImage: 'ubuntu-latest'  # Microsoft-hosted agent
 
 jobs:
 - job: RunRobotTests
@@ -41,7 +41,7 @@ jobs:
   
   - task: UsePythonVersion@0
     inputs:
-      versionSpec: '3.10'  # Specify the Python version you need
+      versionSpec: '3.12'  # Specify the Python version you need
       addToPath: true
 
   - script: |
@@ -63,12 +63,16 @@ jobs:
       publishLocation: 'Container'
     condition: succeededOrFailed()
 ```
-*Line 6-7:* `pool`: Specifies the agent pool that will run the pipeline.  
+*Line 6-7:* `pool`: Specifies the agent that will run the pipeline. `vmImage: 'ubuntu-latest'` picks a Microsoft-hosted agent; for your own agents use `name: 'Your Agent Pool'` instead — but see the note below.  
 *Line 10:* `job: RunRobotTests`: Defines a job called RunRobotTests.  
 *Line 14-17:* `task: UsePythonVersion@0`: Uses a specific version of Python on the agent.  
 *Line 19-22:* Installs necessary Python packages from requirements.txt.  
 *Line 24-28:* Executes the Robot Framework tests located in the specified test suite and outputs results to the Results directory.  
 *Line 30-36:* Publishes the test results as build artifacts, making them available for download.  
+
+:::caution[UsePythonVersion on self-hosted agents]
+`UsePythonVersion@0` only *selects* a Python version, it does not install one: "Downloading python versions is not supported on self-hosted agents", and the task "will fail if no Python versions are found in `Agent.ToolsDirectory`" ([UsePythonVersion@0 reference](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/use-python-version-v0)). On a self-hosted pool you therefore have to pre-seed the tool cache under `$AGENT_TOOLSDIRECTORY/Python/{version}/{platform}` yourself, or drop the task and use the Python that is already installed on the agent.
+:::
 
 ## Next steps
 

@@ -90,8 +90,8 @@ The tests/suiteA.robot file looks like this:
 Resource  resources/common.resource
 Resource  resources/some_other.resource
 Library   resources/custom_library.py
-Variables resources/variables.py
-...
+Variables    resources/variables.py
+# ...
 ```
 
 Tests can be run with the following command (assuming you are in the project root folder `my_project`):  
@@ -159,8 +159,8 @@ The tests/authentication/login.robot file looks like this:
 Resource  resources/common.resource
 Resource  resources/search.resource
 Resource  resources/master-data/customers.resource
-Variables data/master-data/customers.py
-...
+Variables    data/master-data/customers.py
+# ...
 ```
 
 Tests can be run with the following command (assuming you are in the project root folder `my_project`):  
@@ -216,7 +216,7 @@ The tests/suiteA.robot file looks like this:
 Resource  resources/general.resource
 Resource  resources/auth/login.resource
 Library   resources/auth/totp.py
-...
+# ...
 ```
 
 #### Run from shell
@@ -266,7 +266,7 @@ That way, you can import libraries, resources and variables from the `resources/
 Resource  general.resource
 Resource  auth/login.resource
 Library   auth/totp.py
-...
+# ...
 ```
 
 :::  
@@ -316,7 +316,7 @@ The tests/suiteA.robot file looks like this:
 ```robotframework
 *** Settings ***
 Resource  general.resource
-...
+# ...
 ```
 
 The tests/suiteA.robot file can import the general.resource file without any additional configuration.
@@ -344,7 +344,7 @@ The tests/suiteA.robot file looks like this:
 ```robotframework
 *** Settings ***
 Resource  ${CURDIR}/../resources/general.resource
-...
+# ...
 ```
 
 The `${CURDIR}` variable contains the absolute path to the directory of the current file.  
@@ -375,7 +375,7 @@ The tests/suiteA.robot file looks like this:
 ```robotframework
 *** Settings ***
 Resource  ${CURDIR}/../resources/auth/login.resource
-...
+# ...
 ```
 
 The tests/topicB/suiteB.robot file looks like this:
@@ -383,7 +383,7 @@ The tests/topicB/suiteB.robot file looks like this:
 ```robotframework
 *** Settings ***
 Resource  ${CURDIR}/../../resources/auth/login.resource
-...
+# ...
 ```
 
 You can see that the number of `..` in the path depends on the number of subfolders between the test suite file and the resource file.  
@@ -408,7 +408,7 @@ The tests/suiteA.robot file looks like this:
 ```robotframework
 *** Settings ***
 Resource  resources/general.resource
-...
+# ...
 ```
 
 To run the tests, we need to tell Robot Framework where to search for the libraries, resource and variable files.
@@ -444,7 +444,7 @@ That way, you can import libraries, resources and variables from the `resources/
 Resource  general.resource
 Resource  auth/login.resource
 Library   auth/totp.py
-...
+# ...
 ```
 
 :::

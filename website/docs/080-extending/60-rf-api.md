@@ -83,8 +83,12 @@ If you prefer the command line syntax, you can use the `robot.run_cli` function.
 ```python
 from robot import run_cli
 
-rc = run_cli(['--variable', 'BROWSER:chrome', '--outputdir', 'results', 'tests.robot'])
+rc = run_cli(['--variable', 'BROWSER:chrome', '--outputdir', 'results', 'tests.robot'], exit=False)
 ```
+
+:::caution[`run_cli` exits the process by default]
+`run_cli` has `exit=True` as its default and calls `sys.exit()` with the return code, so `rc` is never assigned and nothing after that line in your script runs. Pass `exit=False` whenever you want to keep going, as in the example above.
+:::
 
 ## Access and Modify Robot Framework Objects
 
@@ -94,7 +98,11 @@ rc = run_cli(['--variable', 'BROWSER:chrome', '--outputdir', 'results', 'tests.r
 
 After a test run, we can access the execution results with the `ExecutionResult` object.
 
-The `ExecutionResult` object is returned by the `run` function or can be created from an `output.xml` file.
+The `ExecutionResult` object is created from an `output.xml` file.
+
+:::caution[`run` does not return results]
+`robot.run` and `robot.run_cli` return the **return code** as an `int` (`0` when all tests passed, otherwise the number of failed tests, up to 250), not an `ExecutionResult`. To get at the results, read the `output.xml` the run produced with `ExecutionResult`, or use [`robot.running.TestSuite.run`](#access-execution-results-returned-by-testsuiterun), which really does return a result object.
+:::
 
 ##### Print the number of passed and failed tests
 
@@ -104,9 +112,11 @@ The example below shows how to print the number of passed and failed tests.
 from robot.api import ExecutionResult
 result = ExecutionResult('output.xml')
 stats = result.statistics
-print(f"Number of Failed Tests: {stats.failed}")
-print(f"Total number of Tests: {stats.passed}")
+print(f"Number of Failed Tests: {stats.total.failed}")
+print(f"Total number of Tests: {stats.total.total}")
 ```	
+
+The counts live on `stats.total`, not on `stats` itself - `stats.failed` raises `AttributeError: 'Statistics' object has no attribute 'failed'`.
 
 ##### Write the test name and status to a markdown file
 
@@ -170,19 +180,38 @@ That's how the result will look like:
 |Some Other Test Case|PASS|
 |A Failed Test Case|FAIL|
 
-####  Access Execution Results returned by the `run` function
+####  Access Execution Results after a run started with the `run` function
 
-The `run` function returns an `ExecutionResult` object.
+The `run` function returns the **return code** as an `int`, not a result object. To look at the results of the run it just finished, read the `output.xml` it wrote from the `outputdir` you passed in.
 
 ```python
 from robot import run
+from robot.api import ExecutionResult
 
-result = run('tests.robot', variable=['BROWSER:chrome'], outputdir='results')
+rc = run('tests.robot', variable=['BROWSER:chrome'], outputdir='results')
+print(f"Return code: {rc}")
+
+result = ExecutionResult('results/output.xml')
+print(result.suite.name)
+stats = result.statistics
+print(f"Number of Failed Tests: {stats.total.failed}")
+print(f"Total number of Tests: {stats.total.total}")
+```
+
+#### Access Execution Results returned by `TestSuite.run`
+
+If you would rather get a result object straight back, build the suite yourself with `robot.running.TestSuite` and run it. Its `run` method returns a [`Result`](https://robot-framework.readthedocs.io/en/stable/autodoc/robot.result.html#robot.result.executionresult.Result) object, so no `output.xml` round trip is needed.
+
+```python
+from robot.running import TestSuite
+
+suite = TestSuite.from_file_system('tests.robot')
+result = suite.run(variable=['BROWSER:chrome'], outputdir='results')
 
 print(result.suite.name)
 stats = result.statistics
-print(f"Number of Failed Tests: {stats.failed}")
-print(f"Total number of Tests: {stats.passed}")
+print(f"Number of Failed Tests: {stats.total.failed}")
+print(f"Total number of Tests: {stats.total.total}")
 ```
 
 ## Where to go next

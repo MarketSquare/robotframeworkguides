@@ -5,7 +5,7 @@ description: How to build a Docker image that runs a Robot Framework suite, and 
 tags: [docker, containers]
 content_type: how-to
 status: current
-applicable_versions: "the Browser Library example pins FROM mcr.microsoft.com/playwright:focal — Microsoft no longer publishes unversioned playwright tags, so this image reference is stale"
+applicable_versions: "the Browser Library example builds FROM mcr.microsoft.com/playwright:focal — that tag still resolves, but it has not been rebuilt since August 2024 and Ubuntu 20.04 (focal) is out of standard support, so it ships an old Playwright"
 ---
 
 This page is for Robot Framework users who want to run their test suite inside a Docker container, so it behaves the same on a laptop, a colleague's machine, or a CI runner. It covers installing Docker, building your own Robot Framework image, and a couple of popular pre-built images you can pull instead.
@@ -98,7 +98,7 @@ The tests in the folder `my-project/tests` will be executed and the results will
 That way, you can easily run your tests in a container and have the results on your local machine.
 
 ``` bash
-docker run -it --rm -v /home/user/my-project:/my-project my-robotframework-dockerimage bash -c "robot --outputdir /project/results  /my-project/tests"
+docker run -it --rm -v /home/user/my-project:/my-project my-robotframework-dockerimage bash -c "robot --outputdir /my-project/results /my-project/tests"
 ```
 
 
@@ -136,6 +136,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 An image containing robotframework and robotframework-browser.  
 It is based on `playwright` baseimage, as it contains necessary dependencies like nodejs and npm.
+
+:::caution[Pin a current base image tag]
+The `focal` tag below still exists, but Microsoft has not rebuilt it since 16 August 2024, and Ubuntu 20.04 (focal) has left standard support — so the Playwright and browser versions inside it are frozen. For a new image, pick a current versioned tag from the [Playwright Docker documentation](https://playwright.dev/docs/docker) instead, for example `mcr.microsoft.com/playwright:v1.63.0-noble`, and make sure it matches the Playwright version your `robotframework-browser` release expects.
+:::
+
 ``` Dockerfile title="Dockerfile"
 FROM mcr.microsoft.com/playwright:focal
 USER root
@@ -176,7 +181,7 @@ https://github.com/ppodgorsek/docker-robot-framework
 
 <details>
   <summary>Check the list of included packages</summary>
-  <p>The image contains the latest robot-framework and a huge collection of helpful libraries.</p>
+  <p>The image contains Robot Framework and a huge collection of helpful libraries. The list below reflects the upstream image at the time of writing (Robot Framework 7.3.2 on <code>fedora:42</code>); the versions change with every release, so treat the <a href="https://github.com/ppodgorsek/docker-robot-framework#what-is-it">upstream README</a> as the authoritative list.</p>
   <ul>
     <li><a href="https://github.com/robotframework/robotframework">Robot Framework</a></li>
     <li><a href="https://github.com/MarketSquare/robotframework-browser">Robot Framework Browser Library</a></li>
@@ -192,7 +197,8 @@ https://github.com/ppodgorsek/docker-robot-framework
     <li><a href="https://github.com/robotframework/SSHLibrary">Robot Framework SSHLibrary</a></li>
     <li><a href="https://github.com/mozilla-services/axe-selenium-python">Axe Selenium Library</a></li>
     <li>Firefox</li>
-    <li>Chromium</li>
+    <li><a href="https://googlechromelabs.github.io/chrome-for-testing/">Chrome for Testing</a> (plus the Chromium and Firefox builds that <code>rfbrowser init</code> installs for the Browser library)</li>
+    <li>Microsoft Edge (amd64 only — Edge is not available for Linux on ARM)</li>
     <li><a href="https://pypi.org/project/awscli/">Amazon AWS CLI</a></li>
   </ul>
 </details>

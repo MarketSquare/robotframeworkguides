@@ -81,7 +81,6 @@ The following properties are available:
 | `teardown` | Teardown of the test suite |
 | `test_count` | Number of tests in the test suite |
 | `parent` | Parent test suite |
-| `keywords` | List of keywords in the test suite |
 
 As the test suite is a container for `tests`  and other test `suites`, it is possible to access and modify the tests and suites objects from a top level test suite directly.
 
@@ -140,19 +139,23 @@ class SelectEveryXthTest(SuiteVisitor):
 The command below will select every third test in the test suite, starting from the first test.
 
 ```bash
-robot --prerunmodifier SelectEveryXthTest:3:0 tests
+robot --prerunmodifier SelectEveryXthTest.py:3:0 tests
 ```
 
 To distribute the tests across three test runners, you would need to run
 
 ```bash
 # Test Runner 1
-robot --prerunmodifier SelectEveryXthTest:3:0 tests
+robot --prerunmodifier SelectEveryXthTest.py:3:0 tests
 # Test Runner 2
-robot --prerunmodifier SelectEveryXthTest:3:1 tests
+robot --prerunmodifier SelectEveryXthTest.py:3:1 tests
 # Test Runner 3
-robot --prerunmodifier SelectEveryXthTest:3:2 tests
+robot --prerunmodifier SelectEveryXthTest.py:3:2 tests
 ```
+
+:::caution[Use the file path, not the module name]
+Passing the bare module name (`SelectEveryXthTest:3:0`) only works if the current directory happens to be on `PYTHONPATH`. Otherwise Robot Framework logs `[ ERROR ] Importing model modifier 'SelectEveryXthTest' failed: ModuleNotFoundError` and then **runs the full suite anyway** - every runner would execute every test instead of its third. Referring to the file (`SelectEveryXthTest.py:3:0`) always resolves.
+:::
 
 ### Copy and Modify Tests
 
