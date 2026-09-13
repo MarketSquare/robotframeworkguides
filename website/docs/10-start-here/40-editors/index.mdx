@@ -1,0 +1,62 @@
+---
+sidebar_label: Overview
+title: Editors for Robot Framework
+description: Choose an editor for Robot Framework and set it up with the RobotCode extension, so you get code completion, navigation, running and debugging.
+tags: [ide, getting-started]
+content_type: explanation
+status: current
+applicable_versions: version-independent
+---
+
+import {
+  HomepageCard as Card,
+  HomepageSection as Section,
+} from '@site/src/components/HomepageComponents';
+
+This page is for anyone who is about to write Robot Framework code and wants their
+editor to help rather than hinder. It explains what editor support gives you, and
+points to a setup walkthrough for each of the two editors most commonly used with
+Robot Framework. You do not need to have written any Robot Framework code yet.
+
+:::note[Before you start]
+This page assumes Python and Robot Framework are already installed on your machine. If not, start with [Install](/docs/start-here/install).
+:::
+
+## Which editor?
+
+Several IDEs and code editors support the development of Robot Framework suites.
+The support ranges from simple code highlighting and code completion to running
+and debugging. We cover two here, but there are many more.
+
+<Section title="IDEs">
+  <Card
+    title="Visual Studio Code"
+    description="Code editing. Redefined. Free. Built on open source. Runs everywhere."
+    to="/docs/start-here/editors/vscode"
+  />
+  <Card
+    title="PyCharm"
+    description="The Python IDE for Professional Developers"
+    to="/docs/start-here/editors/pycharm"
+  />
+</Section>
+
+Both are set up the same way in principle: install the editor, then add
+[RobotCode](https://robotcode.io), which supplies the Robot Framework language
+support for both of them.
+
+:::tip[Only install one Robot Framework extension]
+
+Whichever editor you choose, make sure that only a **single** Robot Framework
+extension or plugin is installed. Several competing ones exist, and having more
+than one active causes conflicts. We strongly recommend installing only
+[RobotCode](https://robotcode.io).
+
+:::
+
+## Where to go next
+
+- [Visual Studio Code](/docs/start-here/editors/vscode) — install the editor, add RobotCode, run and debug from the editor.
+- [PyCharm](/docs/start-here/editors/pycharm) — the same, for JetBrains users.
+- [Writing your first code](/docs/start-here/your-first-suite) — write and run a first suite in the editor you just set up.
+- [RobotCode documentation](https://robotcode.io) — the full feature set of the extension, for both editors.

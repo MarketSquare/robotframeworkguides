@@ -1,0 +1,269 @@
+---
+sidebar_label: Documenting Keywords
+title: Documenting Keywords and Suites
+description: Write documentation for suites, tests and keywords using Robot Framework's own markup, and turn it into browsable HTML or a machine-readable spec with Libdoc.
+tags: [documentation, libdoc, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "Verified against Robot Framework 7.4.2"
+---
+
+This page is for anyone whose project has grown past the point where one person remembers what every keyword does — a shared resource file, a team library, an RPA task suite handed to someone else next quarter. It covers where documentation goes in Robot Framework data, the markup you can use inside it, and how to turn that into a browsable HTML page or a machine-readable spec with **Libdoc**.
+
+:::note[Before you start]
+You need a Robot Framework project with at least one resource file or library (see [Project Structure](/docs/building-a-project/project-structure)) and a working `robot` command (see [Running Your Automation and Reading the Results](/docs/start-here/run-and-read-results)). `libdoc` is installed alongside `robot`, so there is nothing extra to install. If you are writing a Python library, [Python Libraries](/docs/extending/custom-libraries/python_library) covers the implementation side; this page is only about documenting it.
+:::
+
+## Where documentation goes
+
+Three places, all built into the syntax:
+
+```robotframework
+*** Settings ***
+Documentation       Reusable keywords for the checkout flow.
+...
+...                 These keywords assume a browser session is already open.
+Metadata            Environment    Staging
+
+
+*** Test Cases ***
+Buy A Single Item
+    [Documentation]    Buys one item and verifies the confirmation page.
+    [Tags]    checkout
+    Complete Checkout    buyer@example.com
+
+
+*** Keywords ***
+Complete Checkout
+    [Documentation]    Completes the checkout for the current cart.
+    ...
+    ...                Fails if the cart is empty.
+    [Tags]    checkout
+    [Arguments]    ${email}    ${coupon}=${EMPTY}
+    Log    ${email}
+```
+
+- `Documentation` in `*** Settings ***` documents the suite or the resource file itself.
+- `[Documentation]` documents a single test, task or keyword.
+
+The [Style Guide](/docs/building-a-project/style-guide) puts `[Documentation]` first among a keyword's settings, before `[Tags]` and `[Arguments]`.
+
+### Multi-line documentation
+
+Continuation rows start with `...`. Each row becomes **its own line** — the parser joins them with a newline, not a space. That is why a blank `...` row produces a blank line, which is what separates paragraphs in the generated output.
+
+If you want a long sentence to wrap in the source without becoming two lines in the output, end the row with a backslash:
+
+```robotframework
+*** Settings ***
+Documentation       This sentence is written across two source rows \
+...                 but ends up as a single line.
+```
+
+The backslash joins the rows with **nothing at all** in between, so put a space before it if you want one.
+
+## Formatting with Robot Framework's markup
+
+Documentation is plain text by default, but Robot Framework has its own lightweight markup that Libdoc and the HTML log both understand.
+
+```robotframework
+*** Keywords ***
+Formatting Demo
+    [Documentation]    Shows *bold*, _italic_ and ``code``.
+    ...
+    ...                = Heading One =
+    ...                == Heading Two ==
+    ...                === Heading Three ===
+    ...
+    ...                ---
+    ...
+    ...                | = Name = | = Meaning = |
+    ...                | ``a``    | first       |
+    ...
+    ...                - item one
+    ...                - item two
+    ...                  continued on the next row
+    ...
+    ...                Link: [https://example.com|Example] and bare https://robotframework.org
+    No Operation
+```
+
+What each construct produces:
+
+| Markup | Result |
+| --- | --- |
+| `*bold*` | bold text |
+| `_italic_` | italic text |
+| ``` ``code`` ``` | monospaced code — note **two** backticks, not one |
+| `= Text =`, `== Text ==`, `=== Text ===` | headings, three levels |
+| `---` on its own row | a horizontal rule (three or more hyphens) |
+| Rows wrapped in `\|` | a table; a cell written as `= Text =` becomes a header cell |
+| Rows starting `- ` | a bullet list; an indented following row continues the same item |
+| `[url\|shown text]` | a link with custom text |
+| A bare `http://…` or `https://…` | an automatic link |
+| A bare URL ending `.png`, `.jpg`, `.gif`, `.bmp` or `.svg` | an embedded image |
+
+Two traps worth calling out, because both silently produce something other than what you meant:
+
+:::caution[Single and double backticks are different things]
+Double backticks mark up `code`. A **single** backtick means "this is a name" — Libdoc turns `` `Complete Checkout` `` into a hyperlink to that keyword's entry if it matches a keyword name, a heading in the introduction, a documented type, or one of `Introduction`, `Importing` and `Keywords`. If nothing matches, you get name styling but no link, and no warning.
+:::
+
+:::caution[Bold does not make a table header]
+A table row of `| *Setting* | *Value* |` renders as a normal data row with bold text in it. Header cells are written `| = Setting = | = Value = |`.
+:::
+
+### Linking and a table of contents
+
+Because single backticks link, cross-referencing keywords costs nothing:
+
+```robotframework
+*** Keywords ***
+Complete Checkout
+    [Documentation]    Completes the checkout. Call `Open Cart` first.
+    No Operation
+```
+
+In a **library or resource introduction** only, the special row `%TOC%` is replaced by a bullet list linking to every top-level `= Heading =` in that introduction, plus `Importing` and `Keywords` where they exist.
+
+## Recording information about a run
+
+Suite documentation and metadata can also be set from the command line, which is how you attach build- or environment-specific information that does not belong in the source:
+
+```bash
+robot --doc "Nightly run against staging" --metadata Build:1234 tests/
+```
+
+- `--doc` (`-D`) **replaces** the `Documentation` setting of the top-level suite rather than adding to it.
+- `--metadata` (`-M`) can be given multiple times, and its pairs are merged with any `Metadata` rows in `*** Settings ***`.
+
+Both support the markup above, and both read their value from a file if you pass a path to an existing file instead of the text. `Metadata` values in `*** Settings ***` can also contain variables, so `Metadata    Version    ${VERSION}` resolves at run time. `rebot` accepts the same two options, so you can label results after the fact. See [Robot Framework command line](/docs/execution/command-line) for the surrounding options.
+
+## Generating documentation with Libdoc
+
+Libdoc takes a library or resource file and produces documentation from it. The shape of the command is:
+
+```bash
+libdoc [options] library_or_resource output_file
+```
+
+For a resource file, point it at the file:
+
+```bash
+libdoc checkout.resource checkout.html
+```
+
+For a Python library, either the path or the importable name works — use `--pythonpath` (`-P`) when the library is not already importable:
+
+```bash
+libdoc PaymentLibrary.py PaymentLibrary.html
+libdoc --pythonpath src PaymentLibrary PaymentLibrary.html
+```
+
+:::tip[Options go before the arguments]
+`libdoc checkout.resource checkout.html --quiet` fails with *"Only two arguments allowed when writing output"*. Options must precede the library and output file.
+:::
+
+The HTML is a **single self-contained file** with the documentation embedded in it, so it can be copied or published anywhere without accompanying assets. It opens with a search box and these sections: *Introduction* (the `Documentation` setting or the Python class docstring), *Importing* (for libraries with arguments), *Shortcuts* (the keyword names, linked), *Keywords* (name, arguments, tags and full documentation), and *Data types* where the library uses enums or other custom argument types.
+
+### Output formats
+
+The format is taken from the output file extension, or set explicitly with `--format` (`-f`):
+
+| Extension / `--format` | What you get |
+| --- | --- |
+| `.html` / `HTML` | The browsable page described above |
+| `.xml` / `XML` | A machine-readable spec |
+| `.json` / `JSON` | The same spec as JSON |
+| `.libspec` / `LIBSPEC` | XML spec with the documentation already converted to HTML |
+
+The spec formats are what editor plugins and other tooling consume for completion and hover help.
+
+`--specdocformat` (`-s`) controls how documentation is stored *inside* a spec file: `RAW` keeps your original markup, `HTML` converts it first. The defaults differ, which surprises people: **RAW for XML, HTML for JSON**, and always HTML for `.libspec`. Libdoc also accepts a previously generated XML or JSON spec as its input, so converting a spec to HTML later is a normal thing to do:
+
+```bash
+libdoc PaymentLibrary.libspec PaymentLibrary.html
+```
+
+`--name` (`-n`) and `--version` (`-v`) override the documented name and version, which is useful when generating from a spec or a path whose file name is not what you want shown.
+
+### Choosing the source documentation format
+
+Robot Framework's own markup is the default, but it is not the only option. `--docformat` (`-F`) accepts exactly four values in 7.4.2:
+
+`ROBOT` (the default), `HTML`, `TEXT` (rendered verbatim, preserving whitespace) and `REST` (reStructuredText).
+
+:::caution[There is no MARKDOWN option]
+Robot Framework 7.4.2 rejects `--docformat MARKDOWN` with *"Doc format must be 'ROBOT', 'TEXT', 'HTML' or 'REST'"*. If you see Markdown mentioned as a documentation format, it does not apply to this version.
+:::
+
+`REST` requires the `docutils` package to be installed; without it Libdoc reports an error rather than falling back.
+
+A Python library can declare its own default format so nobody has to remember the flag, alongside its version and scope:
+
+```python
+ROBOT_LIBRARY_SCOPE = "GLOBAL"
+ROBOT_LIBRARY_VERSION = "0.9"
+ROBOT_LIBRARY_DOC_FORMAT = "REST"
+```
+
+These work as module-level attributes in a module library and as class attributes in a class-based one. The `@library` decorator sets the same three things more compactly:
+
+```python
+from robot.api.deco import library
+
+@library(scope="SUITE", version="1.2.0", doc_format="ROBOT")
+class PaymentLibrary:
+    """Library for interacting with the payment backend."""
+```
+
+All three show up in the generated documentation: the version and scope in the header, and the doc format in how everything else is rendered.
+
+### Arguments and types in the output
+
+You do not document argument types by hand. Libdoc reads Python type hints and default values directly, and shows each argument as `name: type = default` — `amount: float`, `currency: str = EUR`. Default values are rendered as the value, not as Python source.
+
+Custom types carry their own documentation. An enum used as an argument type gets an entry in *Data types* listing its members and their values, taken from the enum's docstring, and the keywords that use it are linked from there. That means a docstring on the enum is worth writing; it is the only place those values get explained.
+
+### Checking documentation from the console
+
+Libdoc can print to the terminal instead of writing a file, by replacing the output file with `list`, `show` or `version`. This is the quickest way to check what a docstring actually turned into without generating and opening a page:
+
+```bash
+libdoc checkout.resource list
+libdoc PaymentLibrary.py show intro
+libdoc PaymentLibrary.py show "Charge*"
+libdoc PaymentLibrary.py version
+```
+
+Patterns for `list` and `show` are case- and space-insensitive and accept `*` and `?`. The special argument `intro` shows the introduction and importing sections.
+
+## What makes keyword documentation worth reading
+
+The rest of this page is mechanics; this part is advice, and reasonable teams disagree on some of it.
+
+- **Write the first line as a complete sentence that stands alone.** Libdoc stores it separately as the keyword's *short documentation* and shows it in listings and editor tooltips, so it is the part most people will ever read. "Completes the checkout for the current cart" earns its place; "Checkout keyword" does not.
+- **Say what fails, not just what succeeds.** A reader scanning your keyword mostly wants to know whether it will blow up and when. "Fails if the cart is empty" is more valuable than a re-description of the happy path.
+- **Document arguments only where the name does not.** `${email}` needs no gloss; `${timeout}` needs to say what unit it is in and what happens when it expires.
+- **Give one concrete example for anything non-obvious**, using the table markup so it renders as a call:
+
+  ```robotframework
+  *** Keywords ***
+  Charge Card
+      [Documentation]    Charges an amount to the stored card.
+      ...
+      ...                Example:
+      ...                | ${id} =    | Charge Card    | 12.50    | currency=USD |
+      No Operation
+  ```
+
+- **Do not restate the implementation.** Documentation that lists the steps inside the keyword goes stale on the first refactor. Document the contract — inputs, outputs, side effects, failure modes — and let the body speak for itself.
+- **Generate the docs in CI** the same way you run the linter, so the published page always matches the committed code rather than whatever someone last ran locally. See [Linting and Formatting](/docs/building-a-project/linting-and-formatting) for the pattern.
+
+## Where to go next
+
+- [Style Guide](/docs/building-a-project/style-guide) — where `[Documentation]` belongs among a keyword's settings, and the naming conventions that make documentation shorter.
+- [Python Libraries](/docs/extending/custom-libraries/python_library) — writing the library whose docstrings this page turns into documentation.
+- [Robot Framework command line](/docs/execution/command-line) — `--doc`, `--metadata` and the rest of the execution options.
+- [Linting and Formatting](/docs/building-a-project/linting-and-formatting) — Robocop rules cover missing documentation too.
+- `libdoc --help` — the complete, version-accurate option list for the installation you actually have.

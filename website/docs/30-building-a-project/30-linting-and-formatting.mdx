@@ -1,0 +1,116 @@
+---
+sidebar_label: Linting and Formatting
+title: Linting and Formatting
+description: Install and configure Robocop to lint and format Robot Framework code automatically, locally and in CI.
+tags: [conventions, project-structure]
+content_type: how-to
+status: current
+applicable_versions: "Robocop 9.x; requires Python 3.10+ and Robot Framework 5.0+"
+---
+
+This page is for anyone with a Robot Framework project — test automation, RPA, or otherwise — who wants their `.robot` and `.resource` files checked and formatted consistently, whether they work alone or on a team. It walks through installing the tool, running it once by hand, wiring project-level configuration, and enforcing all of it automatically through CI (and optionally a pre-commit hook).
+
+:::note[Before you start]
+You need a Robot Framework project on disk (see [Project Structure](/docs/building-a-project/project-structure)) and Python 3.10 or later. The tool described here requires Robot Framework 5.0 or newer.
+:::
+
+## One tool, two commands
+
+**Robocop** is the static analysis and formatting tool for Robot Framework. A single package now covers both jobs:
+
+- `robocop check` — lints your code: it parses `.robot` and `.resource` files with the official Robot Framework parsing API and flags errors, smells, and style violations.
+- `robocop format` — rewrites your files to a consistent layout: spacing, indentation, section order, and similar mechanical concerns.
+
+If you have used **Robotidy** before, `robocop format` is its successor — Robotidy has been merged into Robocop and is no longer developed as a separate project. Any tutorial or blog post that talks about "Robocop and Robotidy" as two separate installs is talking about an older setup; as of Robocop 9, install one package and use two subcommands.
+
+A linter and a formatter earn their place on any project, not just a large one: the linter catches things a reviewer easily misses (unused variables, unreachable code, deprecated syntax), and the formatter removes the debate about spacing and layout from code review entirely, because the tool — not a person — makes the call and everyone gets the same result.
+
+This page is the enforcement side of the [Style Guide](/docs/building-a-project/style-guide): the style guide states the conventions, Robocop is how you make sure the codebase actually follows them, automatically and without relying on reviewers to spot drift.
+
+## Install and first run
+
+Install from PyPI:
+
+```bash
+pip install -U robotframework-robocop
+```
+
+Then run the linter against your suite:
+
+```bash
+robocop check
+```
+
+Robocop scans the current directory (or a path you pass) for `.robot` and `.resource` files, reports rule violations with file, line and column, and exits non-zero if it finds any — which is what makes it useful in CI later.
+
+Once the report is manageable, run the formatter:
+
+```bash
+robocop format
+```
+
+By default this rewrites files in place. Add `--check` first if you want to see what would change without touching anything:
+
+```bash
+robocop format --check
+```
+
+## Configuring it for a project
+
+Rather than repeating command-line flags, put the configuration in a TOML file at the project root. Robocop looks for, in order: `robocop.toml`, `robot.toml`, then `pyproject.toml`, walking up from the current directory until it finds a project root (a `.git` directory).
+
+In `pyproject.toml` and `robot.toml`, settings live under `[tool.robocop]`; a standalone `robocop.toml` can drop that prefix. A typical setup:
+
+```toml
+[tool.robocop]
+exclude = ["**/deprecated/**"]
+
+[tool.robocop.lint]
+select = ["all"]
+ignore = ["line-too-long"]
+
+[tool.robocop.format]
+select = ["NormalizeNewLines"]
+line_length = 120
+```
+
+Individual rule parameters can be tuned with `--configure` (or `-c`) on the command line, or the equivalent `configure` array in the config file — both use the same `rule-name.parameter=value` syntax:
+
+```bash
+robocop check --configure line-too-long.line_length=120
+```
+
+You can also disable a rule for a single line or block directly in source with an inline comment:
+
+```robotframework
+*** Keywords ***
+Legacy Keyword
+    Some Old Keyword    argument    # robocop: disable=deprecated-keyword
+```
+
+Commit the config file alongside the code so everyone — and CI — picks up the same rules.
+
+## Running it in CI
+
+A local run only helps if someone remembers to do it. Add `robocop check` (and, if you want the formatter enforced too, `robocop format --check`) as a step in your pipeline so a violation fails the build instead of merging quietly. See [CI Systems](/docs/ci-and-containers/ci) for how to wire a step like this into GitHub Actions, GitLab, Jenkins, and other systems already covered in this guide.
+
+## Optional: a pre-commit hook
+
+Robocop publishes its own [pre-commit](https://pre-commit.com/) hooks, so violations can be caught before a commit is even made, not just later in CI. Add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/MarketSquare/robotframework-robocop
+    rev: v9.0.0
+    hooks:
+      - id: robocop
+      - id: robocop-format
+```
+
+Pin `rev` to the Robocop version your project uses so local hooks and CI stay in sync.
+
+## Where to go next
+
+- [Style Guide](/docs/building-a-project/style-guide) — the conventions Robocop enforces.
+- [Project Structure](/docs/building-a-project/project-structure) — how files are typically organized before you lint them.
+- [CI Systems](/docs/ci-and-containers/ci) — pick your CI system and add a Robocop step.

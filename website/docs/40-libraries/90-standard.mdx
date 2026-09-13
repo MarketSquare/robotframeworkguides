@@ -1,0 +1,60 @@
+---
+sidebar_label: Standard Library
+title: Standard Library
+description: Overview of the libraries bundled with Robot Framework Core, such as BuiltIn, Collections, OperatingSystem, and String.
+tags: [libraries]
+content_type: reference
+status: current
+applicable_versions: version-independent
+---
+
+:::note[Before you start]
+This page assumes Robot Framework is installed. See [Install](/docs/start-here/install).
+:::
+
+The Libraries which are part of the **Standard Library** are distributed with Robot Framework Core, so there is nothing extra to install — reach for them before adding a third-party library.  
+The **BuiltIn** library is the most important library of the Standard Library and is available by default.  
+Other libraries are available by importing them.
+
+
+import { StandardLibraryGrid } from "@site/src/components/Grid";
+
+<StandardLibraryGrid/>
+
+## Importing Libraries
+```robotframework	
+*** Settings ***
+Library  Collections
+Library  OperatingSystem
+Library  Process
+Library  String
+Library  Telnet
+Library  XML
+```
+
+## Examples
+
+### BuiltIn Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/builtin" width="100%" height="600"></iframe>
+
+### Collections Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/collections" width="100%" height="600"></iframe>
+
+### DateTime
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/datetime" width="100%" height="600"></iframe>
+
+### XML Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/xml" width="100%" height="600"></iframe>
+
+### Robot Framework Control Structures Examples
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/control_structures" width="100%" height="600"></iframe>
+
+## Where to go next
+
+For the full list of keywords in each standard library, see the official [Robot Framework Standard Libraries documentation](https://robotframework.org/robotframework/#standard-libraries).
+

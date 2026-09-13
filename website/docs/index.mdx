@@ -2,6 +2,11 @@
 sidebar_position: 0
 sidebar_label: Robot Framework Guides
 title: Welcome to
+description: Community-written guides for Robot Framework — install it, write your first suite, choose libraries, run tests in CI, report results and extend the framework.
+tags: [getting-started, community]
+content_type: explanation
+status: current
+applicable_versions: version-independent
 ---
 import {
   HomepageCard as Card,
@@ -36,93 +41,226 @@ import VideoIcon from '/icons/video.svg';
 ![Docusaurus themed image](/img/rf_guides_light.svg#gh-light-mode-only)
 ![Docusaurus themed image](/img/rf_guides_dark.svg#gh-dark-mode-only)
 
-We hope these guides will help you get started with Robot Framework **faster and easier**.
-If you have any questions, please reach out to our awesome community on [Slack](https://slack.robotframework.org/).
+These are the community-written **Robot Framework Guides**: practical, task-oriented pages for people automating tests or business processes with Robot Framework. They are not the official reference — that is the [Robot Framework User Guide](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html), and if you are working towards certification, the [RFCP Syllabus](https://robotframework.org/robotframework-RFCP-syllabus). These guides sit between the two: how to actually get things done.
 
- <Section title="Getting Started" description="Set up your machine to use Robot Framework">
+The sections below follow the order most people need them — **start at the top and work down**. If you are new, begin with [Install](/docs/start-here/install). If you already know Robot Framework, jump straight to the section you need. Questions are always welcome on the community [Slack](https://slack.robotframework.org/).
+
+ <Section title="1. Start Here" description="Install Robot Framework, set up your editor and write your first automation">
             <Card
               title="Test Automation"
               icon={<BugIcon/>}
-              description="How to set up Robot Framework for testing"
-              to="/docs/getting_started/testing"
+              description="Install Python and Robot Framework for testing"
+              to="/docs/start-here/install"
             />
             <Card
               title="RPA"
               icon={<BotIcon/>}
               description="How to set up Robot Framework for Robotic Process Automation (RPA)"
-              to="/docs/getting_started/rpa"
+              to="/docs/start-here/rpa-with-robot-framework"
             />
             <Card
               title="IDE"
               icon={<Code2Icon/>}
               description="Install and set up your IDE for coding and debugging"
-              to="/docs/getting_started/ide"
+              to="/docs/start-here/editors"
             />
             <Card
               title="Your First Code"
               icon={<Code2Icon/>}
               description="How To Write Robot Framework Code"
-              to="/docs/getting_started/how_to_write_rf"
+              to="/docs/start-here/your-first-suite"
             />
             <Card
               title="Videos"
               icon={<VideoIcon/>}
-              description="Check out the video tutorials"
-              to="/docs/getting_started/videos"
+              description="Free video courses and tutorial playlists"
+              to="/docs/start-here/learning-resources"
             />
           </Section>
 
- <Section title="Libraries" description="Steering and Automating different technologies">
+ <Section title="2. Writing Automation" description="The syntax you need once your first test runs">
+            <Card
+              title="Variables"
+              icon={<ComponentIcon/>}
+              description="Scalars, lists and dictionaries, and where variables come from"
+              to="/docs/authoring/variables"
+            />
+            <Card
+              title="Data-Driven Tests"
+              icon={<ListIcon/>}
+              description="Run the same test with many sets of data"
+              to="/docs/authoring/data-driven"
+            />
+            <Card
+              title="BDD Style"
+              icon={<ListChecksIcon/>}
+              description="Given/When/Then syntax for behaviour-driven tests"
+              to="/docs/authoring/bdd-style"
+            />
+          </Section>
+
+ <Section title="3. Building a Real Project" description="Growing from a single file into a maintainable suite">
+            <Card
+              title="Project Structure"
+              icon={<FolderTreeIcon/>}
+              description="How to organize your test/rpa project"
+              to="/docs/building-a-project/project-structure"
+            />
+            <Card
+              title="Style Guide"
+              icon={<FileCodeIcon/>}
+              description="Naming and formatting conventions for readable Robot Framework code"
+              to="/docs/building-a-project/style-guide"
+            />
+          </Section>
+
+ <Section title="4. Libraries" description="Steering and Automating different technologies">
               <Card
               title="Library Overview"
               icon={<ListIcon/>}
               description="A list of different libraries available for Robot Framework"
-              to="/docs/different_libraries/overview"
+              to="/docs/libraries/overview"
             />
              <Card
               title="Which Library?"
               icon={<HelpCircleIcon/>}
               description="How to choose the right library for your use case"
-              to="/docs/different_libraries/how_to_find_library"
+              to="/docs/libraries/how-to-choose"
             />
             <Card
               title="Browser Library"
               icon={<MonitorIcon/>}
               description="Automate Web Applications"
-              to="/docs/different_libraries/browser"
+              to="/docs/libraries/browser"
             />
             <Card
               title="Selenium Library"
               icon={<MonitorIcon/>}
               description="Automate Web Applications"
-              to="/docs/different_libraries/selenium"
+              to="/docs/libraries/selenium"
             />
             <Card
               title="Requests Library"
               icon={<ArrowUpDownIcon/>}
               description="Automate APIs"
-              to="/docs/different_libraries/requests"
+              to="/docs/libraries/requests"
+            />
+            <Card
+              title="Standard Libraries"
+              icon={<PackageIcon/>}
+              description="The libraries that ship with Robot Framework itself"
+              to="/docs/libraries/standard"
             />
             <Card
               title="RPA"
               icon={<BotIcon/>}
               description="Libraries for Robotic Process Automation (RPA)"
-              to="/docs/different_libraries/rpa"
+              to="/docs/libraries/rpa-framework"
             />
           </Section>
 
- <Section title="Examples" description="Examples which show how to use Robot Framework and its Libraries">
+<Section title="5. Running and Scaling" description="Executing your suites faster and more reliably">
+            <Card
+              title="Parallel Execution"
+              icon={<RocketIcon/>}
+              description="Run your suites in parallel with Pabot to cut execution time"
+              to="/docs/execution/parallel-execution"
+            />
+            <Card
+              title="Re-Running Failed Tests"
+              icon={<ArrowUpDownIcon/>}
+              description="Re-run only the tests that failed and merge the results"
+              to="/docs/execution/rerunning-failed"
+            />
+          </Section>
+
+<Section title="6. CI and Containers" description="How to run Robot Framework in Containers and in CI Systems">
+            <Card
+              title="Docker Images"
+              icon={<PackageIcon/>}
+              description="Docker Images which can be used for testing"
+              to="/docs/ci-and-containers/docker"
+            />
+            <Card
+              title="CI Systems"
+              icon={<ToyBrickIcon/>}
+              description="Examples for different CI Systems"
+              to="/docs/ci-and-containers/ci"
+            />
+          </Section>
+
+<Section title="7. Reporting" description="Turning execution results into something your team can read">
+            <Card
+              title="Robot Framework Dashboard"
+              icon={<SearchIcon/>}
+              description="Track results across runs in a single dashboard"
+              to="/docs/reporting/robot_framework_dashboard"
+            />
+            <Card
+              title="Allure"
+              icon={<MicroscopeIcon/>}
+              description="Generate rich Allure reports from Robot Framework runs"
+              to="/docs/reporting/allure"
+            />
+            <Card
+              title="ReportPortal"
+              icon={<MonitorIcon/>}
+              description="Send results to ReportPortal for AI-assisted analysis"
+              to="/docs/reporting/report_portal"
+            />
+            <Card
+              title="Metrics and Grafana"
+              icon={<ArrowUpDownIcon/>}
+              description="Long-term trends with robotframework-metrics and Grafana"
+              to="/docs/reporting/robot_framework_metrics"
+            />
+          </Section>
+
+  <Section title="8. Extending Robot Framework" description="How to extend Robot Framework and unleash its full potential via the API">
+            <Card
+              title="Python Library"
+              icon={<FileCodeIcon/>}
+              description="How to create your own library in Python"
+              to="/docs/extending/custom-libraries/python_library"
+            />
+            <Card
+              title="Package and Release a Library"
+              icon={<RocketIcon/>}
+              description="How to package and release your own custom library"
+              to="/docs/extending/custom-libraries/releasing_your_own_libraries"
+            />
+            <Card
+              title="Parse Test Results"
+              icon={<MicroscopeIcon/>}
+              description="How to parse test results with the Result Visitor API"
+              to="/docs/extending/parsing-results"
+            />
+             <Card
+              title="Listeners"
+              icon={<EarIcon/>}
+              description="Hook into the Robot Framework execution process"
+              to="/docs/extending/listeners"
+            />
+            <Card
+              title="PrerunModifiers"
+              icon={<ListStartIcon/>}
+              description="Interact with and modify the RF Model before the execution process"
+              to="/docs/extending/prerunmodifier"
+            />
+            <Card
+              title="API"
+              icon={<ComponentIcon/>}
+              description="Interact with the RF API to create new solutions and integrations"
+              to="/docs/extending/rf-api"
+            />
+          </Section>
+
+ <Section title="9. Examples" description="Complete, working projects which show how to use Robot Framework and its Libraries">
             <Card
               title="Examples Overview"
               icon={<ListIcon/>}
               description="A list of examples for Robot Framework"
               to="/docs/examples/overview"
-            />
-            <Card
-              title="Project Structure"
-              icon={<FolderTreeIcon/>}
-              description="How to organize your test/rpa project"
-              to="/docs/examples/project_structure"
             />
             <Card
               title="Vehicle Insurance Application"
@@ -150,61 +288,7 @@ If you have any questions, please reach out to our awesome community on [Slack](
             />
           </Section>
 
-<Section title="Docker and CI" description="How to run Robot Framework in Containers and in CI Systems">
-            <Card
-              title="Docker Images"
-              icon={<PackageIcon/>}
-              description="Docker Images which can be used for testing"
-              to="/docs/using_rf_in_ci_systems/docker"
-            />
-            <Card
-              title="CI Systems"
-              icon={<ToyBrickIcon/>}
-              description="Examples for different CI Systems"
-              to="/docs/using_rf_in_ci_systems/ci"
-            />
-          </Section>
-
-  <Section title="Custom Libraries and APIs" description="How to extend Robot Framework and unleash its full potential via the API">
-            <Card
-              title="Python Library"
-              icon={<FileCodeIcon/>}
-              description="How to create your own library in Python"
-              to="/docs/extending_robot_framework/custom-libraries/python_library"
-            />
-            <Card
-              title="Package and Release a Library"
-              icon={<RocketIcon/>}
-              description="How to package and release your own custom library"
-              to="/docs/extending_robot_framework/custom-libraries/releasing_your_own_libraries"
-            />
-            <Card
-              title="Parse Test Results"
-              icon={<MicroscopeIcon/>}
-              description="How to parse test results with the Result Visitor API"
-              to="/docs/parsing_results"
-            />
-             <Card
-              title="Listeners"
-              icon={<EarIcon/>}
-              description="Hook into the Robot Framework execution process"
-              to="/docs/extending_robot_framework/listeners_prerun_api/listeners"
-            />
-            <Card
-              title="PrerunModifiers"
-              icon={<ListStartIcon/>}
-              description="Interact with and modify the RF Model before the execution process"
-              to="/docs/extending_robot_framework/listeners_prerun_api/prerunmodifier"
-            />
-            <Card
-              title="API"
-              icon={<ComponentIcon/>}
-              description="Interact with the RF API to create new solutions and integrations"
-              to="/docs/extending_robot_framework/listeners_prerun_api/rf-api"
-            />
-          </Section>
-
- <Section title="About Robot Framework Guides" description="Something about us and how to support the project">
+ <Section title="10. About These Guides" description="Something about us and how to support the project">
             <Card
               title="About Us"
               icon={<UsersIcon/>}
@@ -221,7 +305,7 @@ If you have any questions, please reach out to our awesome community on [Slack](
 
 
 
-:::note How to contribute
+:::note[How to contribute]
 The Robot Framework Guides project is always looking for contributors.
 If you want to share your knowledge and practices, please join us on [GitHub](https://github.com/MarketSquare/robotframeworkguides).
 You can find more details about how to contribute on our [contributing page](/docs/about/contribute).

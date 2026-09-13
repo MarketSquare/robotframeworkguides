@@ -1,0 +1,38 @@
+---
+sidebar_label: TodoMVC
+title: TodoMVC
+description: A Browser Library example that adds and verifies to-do items on the TodoMVC app, demonstrating BDD-style keyword naming and basic page interaction.
+tags: [examples, browser-automation]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+This example uses [Browser Library](/docs/libraries/browser) to add to-do
+items on [TodoMVC](https://todomvc.com/) and check that the item count
+updates. It demonstrates writing test cases in Given/When/Then style and
+verifying page state after an interaction.
+
+:::note[Before you start]
+
+This example uses Browser Library. See [Browser Library](/docs/libraries/browser) for installation.
+
+:::
+
+Webpage: https://todomvc.com/  
+GitHub: https://github.com/tastejs/todomvc  
+Technology: Web Application  
+
+![TodoMVC](/img/examples/todomvc.png)
+
+import CodeBlock from '@theme/CodeBlock';
+import Source from '!!raw-loader!/code-examples/browser/ToDo.robot';
+
+Download the example from [here](/code-examples/browser/ToDo.robot).
+
+<CodeBlock language="robotframework">{Source}</CodeBlock>
+
+## Where to go next
+
+- [Browser Library](/docs/libraries/browser) — installation and usage reference for the library used here.
+- [Vehicle Insurance App](/docs/examples/insurance) — another Browser Library example, this time driving a multi-step form.

@@ -1,0 +1,257 @@
+---
+sidebar_label: Configuration and Environments
+title: Configuration and Environments
+description: Run the same Robot Framework automation against dev, test, staging and production using variables, variable files, argument files and environment variables instead of duplicated suites.
+tags: [variables, configuration, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "version-independent, except JSON variable files which require Robot Framework 6.1 or newer"
+---
+
+This page is for anyone whose automation has to run against more than one target — a local stack, a test environment, staging, production — and who does not want a separate copy of the suite for each. It covers the four mechanisms Robot Framework gives you for injecting configuration from outside (`--variable`, variable files, argument files, environment variables), the precedence rules that decide which value actually wins, and a layout that keeps all of it manageable.
+
+:::note[Before you start]
+You should be able to run a suite and know what a variable is — see [Variables](/docs/authoring/variables) and [Running Robot Framework from the command line](/docs/execution/command-line). A project on disk helps; see [Project Structure](/docs/building-a-project/project-structure).
+:::
+
+## The rule that makes this work
+
+Anything that differs between environments — base URLs, credentials, timeouts, feature toggles, data sets — belongs in a **variable**, never in a keyword body. Once every environment-specific value is a variable, switching environments is a matter of supplying different values to the same code. Everything below is just a different way of supplying them.
+
+## Passing single values on the command line
+
+`--variable` (`-v`) sets one scalar variable. The name is given without `${}`, and the value is always a string:
+
+```bash
+robot --variable ENVNAME:staging --variable BROWSER:chrome tests/
+```
+
+The option may be repeated. If the **same name is given twice, the last one wins**:
+
+```bash
+robot --variable URL:first --variable URL:second tests/    # ${URL} is `second`
+```
+
+### Values containing a colon
+
+Only the **first** colon separates the name from the value, so a URL or a Windows path needs no special treatment:
+
+```bash
+robot --variable URL:https://example.com:8080 tests/
+```
+
+That gives `${URL}` the value `https://example.com:8080`. Quote the whole argument if the value contains spaces. Note that `=` is *not* an alternative separator — `--variable URL=x` does not set `${URL}`.
+
+`--variable` is the right tool for one or two values. Past that, it turns into an unreadable command line, and it can only ever produce strings. That is what variable files are for.
+
+## Variable files
+
+A variable file supplies a whole set of variables at once, with real Python types — integers, lists, dictionaries — not just strings.
+
+### Python variable files
+
+Every module-level variable in the file becomes a Robot Framework variable:
+
+```python
+# config/staging.py
+URL = "https://staging.example.com"
+TIMEOUT = 10
+BROWSERS = ["chrome", "firefox"]
+RETRY = {"attempts": 2, "interval": 1}
+```
+
+```bash
+robot --variablefile config/staging.py tests/
+```
+
+Inside the suite these are `${URL}`, `${TIMEOUT}`, `${BROWSERS}` (a real list) and `${RETRY}` (a real dictionary). `--variablefile` has the short form `-V`.
+
+### Python variable files that take arguments
+
+If the file defines a `get_variables()` function, Robot Framework calls it and uses the returned dictionary instead of the module-level variables. The function may take arguments, which are appended to the path after a colon:
+
+```python
+# config/environment.py
+def get_variables(env="dev", region="eu"):
+    return {
+        "URL": f"https://{env}.{region}.example.com",
+        "ENVNAME": env,
+    }
+```
+
+```bash
+robot --variablefile config/environment.py:staging:us tests/
+```
+
+That produces `${URL}` = `https://staging.us.example.com` and `${ENVNAME}` = `staging`. With no arguments, the function's own defaults apply. This is the most flexible option in the set: one file can cover every environment, and it can compute values, read a secret store, or fall back to defaults.
+
+A semicolon works as the separator too, which is what you need when an argument itself contains a colon:
+
+```bash
+robot --variablefile "config/environment.py;staging;us" tests/
+```
+
+### YAML and JSON variable files
+
+A file ending in `.yaml`, `.yml` or `.json` is read as data rather than executed. Top-level keys become variables and the types are preserved:
+
+```yaml
+# config/staging.yaml
+URL: https://staging.example.com
+TIMEOUT: 10
+BROWSERS:
+  - chrome
+  - firefox
+```
+
+```bash
+robot --variablefile config/staging.yaml tests/
+```
+
+`${TIMEOUT}` is an integer and `${BROWSERS}` a list, exactly as with the Python file.
+
+:::note[Requirements]
+YAML variable files need **PyYAML** installed — Robot Framework does not depend on it. JSON variable files require **Robot Framework 6.1 or newer**. Neither YAML nor JSON files accept arguments; passing any produces an error such as `JSON variable files do not accept arguments.`
+:::
+
+### Importing a variable file from the suite
+
+The same files can be imported in `*** Settings ***` with the `Variables` setting, including arguments:
+
+```robotframework
+*** Settings ***
+Variables    ../config/staging.yaml
+Variables    ../config/environment.py    staging    us
+```
+
+There is one important difference from `--variablefile`: a path in a `Variables` import is resolved **relative to the file doing the importing**, while a path given to `--variablefile` is resolved relative to the directory you run `robot` from.
+
+Use the `Variables` import for values that are genuinely fixed for that suite, and the command line for values that change per run — otherwise you have hard-coded the environment back into the code.
+
+## Which value wins
+
+This is where multi-environment setups break. The order below was measured on Robot Framework 7.4.2 by setting the same variable name in every place at once; the priority is highest first:
+
+| Priority | Where the value comes from |
+| --- | --- |
+| 1 (wins) | Set during execution (`VAR`, `Set Test Variable`, `Set Suite Variable`, ...) |
+| 2 | `--variable` on the command line |
+| 3 | `--variablefile` on the command line |
+| 4 | The `*** Variables ***` section of the file being run |
+| 5 | A `Variables` import in `*** Settings ***` |
+
+Three consequences are worth spelling out, because they surprise people:
+
+- **A `*** Variables ***` section beats a `Variables` import in the same file.** Putting a default in the section does not "seed" the variable file — it overrides it.
+- **`--variable` always beats `--variablefile`**, regardless of the order the two options appear in on the command line. You cannot make a variable file override a `-v` value.
+- **Among several `--variablefile` options, the first one wins** — the opposite of `--variable`, where the last one wins. So `-V base.yaml -V override.yaml` does *not* let `override.yaml` override anything; swap them.
+
+Because runtime assignment sits at the top, a keyword that unconditionally assigns a variable will silently ignore whatever the environment supplied. If a value is meant to be configurable, only default it when it is not already set.
+
+## Environment variables in Robot Framework syntax
+
+`%{NAME}` reads an operating-system environment variable directly, anywhere a variable can be used:
+
+```robotframework
+*** Test Cases ***
+Use The Environment
+    Log    %{BUILD_NUMBER}
+```
+
+If the variable is not set, execution **fails** with `Environment variable '%{BUILD_NUMBER}' not found.` To make it optional, give a default after `=`:
+
+```robotframework
+*** Variables ***
+${BASE_URL}       %{APP_URL=https://localhost:8000}
+${LOG_DIR}        %{LOG_DIR=}
+```
+
+`%{APP_URL=https://localhost:8000}` uses the environment variable when it is set and the literal default when it is not. An empty default (`%{LOG_DIR=}`) yields an empty string. This pairs very well with CI: developers get the local default, the pipeline exports the real value.
+
+### Environment variables Robot Framework reads itself
+
+These are read by Robot Framework, not by your suite. From `robot --help`:
+
+| Variable | Effect |
+| --- | --- |
+| `ROBOT_OPTIONS` | Space-separated default options, placed in front of any explicit options on the command line |
+| `ROBOT_SYSLOG_FILE` | Path to a file for Robot Framework's internal parsing/execution log; `NONE` disables it |
+| `ROBOT_SYSLOG_LEVEL` | Log level for that syslog file; same levels as `--loglevel`, default `INFO` |
+| `ROBOT_INTERNAL_TRACES` | Any non-empty value includes Robot Framework's internal frames in tracebacks |
+
+```bash
+export ROBOT_OPTIONS="--outputdir results --variable ENVNAME:dev"
+robot tests/
+```
+
+Because `ROBOT_OPTIONS` is placed *in front of* the explicit options, anything you type on the command line comes later and therefore wins for options where the last value applies — `robot --variable ENVNAME:prod tests/` overrides the `dev` above. `rebot` has an equivalent `REBOT_OPTIONS`.
+
+## Argument files
+
+An argument file is a plain text file containing the options you would otherwise type. Options and their values go one per line, or on the same line separated by whitespace or `=`. Blank lines and lines starting with `#` are ignored, and values do not need escaping:
+
+```text
+# config/staging.args
+--variablefile    config/staging.yaml
+--variable        ENVNAME:staging
+--metadata        Environment:staging
+--include         regression
+tests/
+```
+
+```bash
+robot --argumentfile config/staging.args
+```
+
+An argument file may contain **any** options and also the paths to run, which is what makes it a complete environment definition rather than just a variable bundle. Argument files can also reference other argument files, so shared settings live in one place:
+
+```text
+# config/common.args
+--loglevel        DEBUG
+--outputdir       results
+--argumentfile    config/staging.args
+```
+
+`--argumentfile` can be given more than once, and the contents are inserted **at the position of the option**. Ordinary options therefore mix with argument files by position: `robot --argumentfile staging.args --variable URL:local tests/` lets the command line override the file, while putting `--variable` first lets the file override the command line. Put overrides last.
+
+The special path `STDIN` reads an argument file from standard input, which is occasionally useful for generating a run definition on the fly in CI.
+
+## A layout that scales
+
+This is advice rather than a rule — plenty of projects do fine with two `--variable` options — but for anything with more than two environments, an argument file per environment has held up best:
+
+```text
+project/
+├── config/
+│   ├── common.args
+│   ├── dev.args
+│   ├── staging.args
+│   └── prod.args
+├── resources/
+└── tests/
+```
+
+Each environment file sets its own variable file and metadata and pulls in `common.args`; running an environment is then one short, reviewable command:
+
+```bash
+robot --argumentfile config/staging.args
+```
+
+What this buys you: the full definition of a run is a file in version control rather than shell history, reviewers can diff an environment change, CI jobs differ by one filename, and nothing about the suites themselves changes when a new environment is added. Adding `--metadata Environment:staging` to each file also stamps the environment onto the report, which removes the usual "which environment was this run against?" question. See [Running Robot Framework from the command line](/docs/execution/command-line) for the reporting options worth putting in `common.args`.
+
+## Keeping secrets out of it
+
+None of the files above belong in a repository if they contain credentials.
+
+- Keep passwords, tokens and API keys out of `.robot` files, variable files and argument files — all of them are committed, and a log or report can echo a variable's value.
+- Read them from the environment instead: `%{APP_PASSWORD}` in the suite, and a masked secret exported by the CI job. Every CI system covered in [CI Systems](/docs/ci-and-containers/ci) has a secret store for exactly this.
+- A `get_variables()` variable file is a good place to fetch secrets from a vault at run time and hand them to the suite without them ever touching disk.
+- Keep the non-secret defaults committed so the project still runs locally without any secret set — `%{APP_URL=https://localhost:8000}` is the pattern.
+
+## Where to go next
+
+- [Running Robot Framework from the command line](/docs/execution/command-line) — the rest of the options you will put into these argument files.
+- [Variables](/docs/authoring/variables) — scopes, syntax, and the `Set ... Variable` keywords that sit at the top of the precedence table.
+- [Project Structure](/docs/building-a-project/project-structure) — where a `config/` folder fits alongside tests, resources and libraries.
+- [Dependency Management](/docs/building-a-project/dependency-management) — pinning the versions that the "works on my machine" half of environment drift comes from.
+- [CI Systems](/docs/ci-and-containers/ci) — wiring an environment per pipeline job and storing secrets.

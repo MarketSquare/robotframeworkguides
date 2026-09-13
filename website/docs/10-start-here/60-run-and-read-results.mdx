@@ -1,0 +1,130 @@
+---
+sidebar_label: Running & Reading Results
+title: Running Your Automation and Reading the Results
+description: Run your first .robot file with the robot command, see what a pass and a failure look like, and learn what output.xml, log.html and report.html are for.
+tags: [getting-started, execution]
+content_type: tutorial
+status: current
+applicable_versions: version-independent
+---
+
+# Running Your Automation and Reading the Results
+
+This page is for someone who has just written their first `.robot` file and has never run one. By the end you will have executed a suite from the command line, seen what a passing run and a failing run look like, opened the HTML log, and understood what the three files Robot Framework leaves behind are for. Nothing here is specific to testing — the same command and the same result files are used for RPA tasks and any other automation you build with Robot Framework.
+
+:::note[Before you start]
+You need Robot Framework installed and a `.robot` file to run. See [Install](/docs/start-here/install) and [Writing Your First Code](/docs/start-here/your-first-suite).
+:::
+
+## 1. Create something to run
+
+Save this as `example.robot` in an empty directory. Remember that a keyword is separated from its arguments by **two or more spaces**.
+
+```robotframework
+*** Test Cases ***
+Greeting Is Correct
+    Should Be Equal    Hello    Hello
+```
+
+## 2. Run it
+
+Open a terminal in that directory and run:
+
+```shell
+robot example.robot
+```
+
+You should see something very close to this:
+
+```text
+==============================================================================
+Example
+==============================================================================
+Greeting Is Correct                                                   | PASS |
+------------------------------------------------------------------------------
+Example                                                               | PASS |
+1 test, 1 passed, 0 failed
+==============================================================================
+Output:  /path/to/output.xml
+Log:     /path/to/log.html
+Report:  /path/to/report.html
+```
+
+That is the whole thing. `robot` takes one or more paths — a single file, several files, or a directory — and runs everything it finds there.
+
+Three things to notice:
+
+- Each test (or task) gets a line with its status.
+- The suite gets a summary line: how many ran, how many passed, how many failed.
+- Robot Framework tells you exactly where it wrote its three result files.
+
+:::tip
+Give `robot` a directory instead of a file and it runs every `.robot` file underneath it, treating the folder structure as a suite hierarchy. Try `robot .` in the same directory.
+:::
+
+## 3. Now make it fail
+
+Failures are the normal case in automation, so it is worth seeing one on purpose. Change the second `Hello` to `Hallo` and run it again:
+
+```robotframework
+*** Test Cases ***
+Greeting Is Correct
+    Should Be Equal    Hello    Hallo
+```
+
+```text
+Greeting Is Correct                                                   | FAIL |
+Hello != Hallo
+------------------------------------------------------------------------------
+Example                                                               | FAIL |
+1 test, 0 passed, 1 failed
+```
+
+The console shows the failure message right under the test that produced it. For anything more than a one-line message — which keyword failed, with which arguments, what happened before it — you go to the log.
+
+### The exit code tells you the same thing
+
+Robot Framework also reports the outcome through the process exit code, which is what a CI system actually looks at:
+
+- **0** — everything passed.
+- **1–249** — the number of failed tests.
+- **250** — 250 or more failures.
+
+So the failing run above exits with `1`. You can check it yourself:
+
+```shell
+robot example.robot ; echo "exit code: $?"
+```
+
+Higher codes mean something other than a normal failure happened, for example `252` for invalid data or command line options. Codes are covered in full on the [command line page](/docs/execution/command-line#control-the-exit-code-for-ci).
+
+## 4. Open the log
+
+In the directory where you ran the command you now have three new files. Open `log.html` in a browser.
+
+The log is the detailed record of the run: a collapsible tree of suites, tests and keywords. Click a failing test open and you can drill all the way down to the individual keyword that failed, see the arguments it was called with, its messages, and how long it took. This is where you go to answer *why did it fail*.
+
+Now open `report.html`. The report is the high-level view: overall status, pass/fail statistics, and breakdowns by suite and by tag. It links into the log, so a common habit is to open the report first and click through to the log for the detail.
+
+### What the three files are
+
+| File | Read by | What it is for |
+| --- | --- | --- |
+| `output.xml` | machines | The complete, machine-readable record of the run. This is the source of truth — the two HTML files are generated *from* it. |
+| `log.html` | people | Detailed, drill-down record of every keyword that executed. Your debugging view. |
+| `report.html` | people | High-level summary and statistics. Your overview. |
+
+The important one to remember is `output.xml`. Because it holds everything, you can regenerate or recombine the HTML files from it later, re-run just the tests that failed in it, or feed it to reporting tools — all without running your automation again. That is what the `rebot` command is for.
+
+:::note
+Each run overwrites the result files in the output directory. If you want to keep a run, send it somewhere of its own with `--outputdir`, covered on the next page.
+:::
+
+## Where to go next
+
+You can now run a suite and read its results. Everything else is a variation on that.
+
+- [Robot Framework command line](/docs/execution/command-line) — selecting a subset to run, changing where results are written, raising the log level, controlling the exit code in CI, and using `rebot`. This is the "everything else you can pass" page.
+- [Re-execute failed tests](/docs/execution/rerunning-failed) — re-run only what failed and merge the results.
+- [Running tests in parallel](/docs/execution/parallel-execution) — once a full run gets too slow.
+- [Robot Framework User Guide](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#executing-test-cases) — the exhaustive reference for execution.

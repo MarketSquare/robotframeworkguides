@@ -1,0 +1,51 @@
+---
+sidebar_label: MFA Login
+title: Login with Multi Factor Authentication
+description: A Browser Library example that logs into a demo app protected by TOTP-based multi-factor authentication, demonstrating a custom Python keyword library alongside Robot Framework.
+tags: [examples, browser-automation]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+This example uses [Browser Library](/docs/libraries/browser) to log in to a
+form protected by time-based one-time password (TOTP) multi-factor
+authentication. It demonstrates writing a small custom Python keyword library
+(`totp.py`) to generate the TOTP code, and importing it alongside a standard
+library in the same suite.
+
+:::note[Before you start]
+
+This example uses Browser Library. See [Browser Library](/docs/libraries/browser) for installation.
+
+:::
+
+Webpage: https://seleniumbase.io/realworld/login  
+Technology: Web Application, MFA , TOTP
+
+| | |
+|:---|:---|
+| ![MFA login](/img/examples/mfa_login.png) | ![MFA TOTP](/img/examples/mfa_totp.png) |
+
+import CodeBlock from '@theme/CodeBlock';
+import RobotSource from '!!raw-loader!/code-examples/browser/mfa_login.robot';
+import PythonSource from '!!raw-loader!/code-examples/browser/totp.py';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+Download the `.robot` example from [here](/code-examples/browser/mfa_login.robot) and the `totp.py` file from [here](/code-examples/browser/totp.py).
+
+<Tabs>
+<TabItem value="mfa_login.robot" label="mfa_login.robot" default>
+<CodeBlock language="robotframework">{RobotSource}</CodeBlock>
+</TabItem>
+<TabItem value="totp.py" label="totp.py" default>
+<CodeBlock language="python">{PythonSource}</CodeBlock>
+</TabItem>
+</Tabs>
+
+## Where to go next
+
+- [Browser Library](/docs/libraries/browser) — installation and usage reference for the library used here.
+- [Restful Booker](/docs/examples/restfulbooker) — an example that pairs well with UI automation: testing the same kind of application through its API.
+

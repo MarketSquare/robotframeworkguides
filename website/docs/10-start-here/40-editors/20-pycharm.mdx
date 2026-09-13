@@ -1,0 +1,88 @@
+---
+sidebar_label: PyCharm
+title: PyCharm
+description: Install PyCharm and the RobotCode plugin, then run and debug Robot Framework suites directly from the IDE.
+tags: [ide, getting-started]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+This page is for anyone who wants to write Robot Framework code in PyCharm. It
+walks through installing the IDE, adding the RobotCode plugin, and then running
+and debugging suites from the IDE.
+
+:::note[Before you start]
+This page assumes Python and Robot Framework are already installed on your machine. If not, start with [Install](/docs/start-here/install). If you have not decided on an editor yet, see [Editors for Robot Framework](/docs/start-here/editors).
+:::
+
+[PyCharm](https://www.jetbrains.com/pycharm/) is a free and open-source IDE for Python.
+
+Popular plugins for Robot Framework:
+- [RobotCode](https://plugins.jetbrains.com/plugin/26216-robotcode--robot-framework-support)
+- [Hyper RobotFramework Support](https://plugins.jetbrains.com/plugin/16382-hyper-robotframework-support)
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/srgZ3eQ6erw" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+## Install PyCharm
+
+See the [PyCharm installation instructions](https://www.jetbrains.com/help/pycharm/2021.3/installation-guide.html) for more information.
+
+There are two installation approaches:
+- The one recommended by JetBrains, using the [Toolbox App](https://www.jetbrains.com/toolbox-app/).
+- The alternative [stand-alone installation](https://www.jetbrains.com/help/pycharm/2021.3/installation-guide.html#standalone)
+
+Make sure to install the free `PyCharm Community Edition` and not the `PyCharm Professional` version.
+
+## Install the plugin
+
+:::tip[Only install one Robot Framework Extension]
+Make sure that only a **single** Robot Framework plugin is installed.
+We strongly recommend to only install [RobotCode](https://robotcode.io).
+:::
+
+<Tabs>
+<TabItem value="RobotCode" label="RobotCode" default>
+
+1. Press `Ctrl + Alt + S` to open the settings dialog
+2. Select `Plugins`
+3. Select the `Marketplace` tab
+4. Search for `RobotCode` and click on `Install`
+5. Add a Debug Configuration for Robot Framework to run the current test suite
+![Debug Config Current Test Suite](/img/getting_started/pycharm_conf_current_suite.png)
+6. Add a Debug Configuration for Robot Framework to run the current test case (via selected text)
+![Debug Config Current Test Case](/img/getting_started/pycharm_conf_selected_test.png)
+
+</TabItem>
+
+<TabItem value="Hyper RobotFramework Support" label="Hyper RobotFramework Support">
+
+1. Press `Ctrl + Alt + S` to open the settings dialog
+2. Select `Plugins`
+3. Select the `Marketplace` tab
+4. Search for `Hyper RobotFramework Support` and click on `Install`
+
+</TabItem>
+
+</Tabs>
+
+## Run
+
+Run current test suite
+![Run Tests](/img/getting_started/pycharm_run_suite.gif)
+
+Run current test case (via selected text)
+![Run Tests](/img/getting_started/pycharm_run_selected.gif)
+
+## Debug
+
+![Debug Tests](/img/getting_started/pycharm_debug.gif)
+
+## Where to go next
+
+- [Writing your first code](/docs/start-here/your-first-suite) — write and run a first suite in the IDE you just set up.
+- [Visual Studio Code](/docs/start-here/editors/vscode) — the same setup for VS Code, if you work in both.
+- [Project structure](/docs/building-a-project/project-structure) — how to lay out a real suite once you have more than one file.
+- [RobotCode documentation](https://robotcode.io) — the full feature set of the extension.

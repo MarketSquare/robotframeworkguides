@@ -1,0 +1,92 @@
+---
+sidebar_label: Dependency Management
+title: Dependency Management
+description: How to manage Python dependencies for a Robot Framework project with uv, and why a lockfile matters when libraries like Browser are coupled to a Playwright version.
+tags: [project-structure]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+This page is for anyone setting up or maintaining a Robot Framework project — for testing, RPA, or any other kind of automation — who wants dependencies (Robot Framework itself, its libraries, and any dev tools) to install the same way on every machine and in CI. It covers [uv](https://docs.astral.sh/uv/) as the recommended tool, why a lockfile matters specifically for Robot Framework projects, and how to keep runtime and development dependencies separate.
+
+:::note[Before you start]
+This page assumes you already have a Robot Framework project on disk, or are about to create one. See [Install](/docs/start-here/install) if you haven't installed Python and Robot Framework yet.
+:::
+
+## Why dependency management matters here
+
+A Robot Framework project's dependencies aren't just Robot Framework itself. They include the libraries you import (`robotframework-browser`, `robotframework-requests`, ...) and, for some libraries, an external component that has to match a specific version. [Browser Library](https://robotframework.org/robotframework-browser/), for example, is coupled to a specific version of Playwright's browser binaries. Without a lockfile pinning exact versions, it is easy to end up with a Browser Library version on a developer's machine that has drifted from the one CI installs — a classic "works locally, fails in CI" problem that has nothing to do with the test logic itself.
+
+A lockfile removes that risk: everyone — every developer's machine and every CI runner — installs the exact same resolved versions.
+
+## Use uv
+
+[uv](https://docs.astral.sh/uv/) is the recommended tool for managing Python and dependencies in new Robot Framework projects. It replaces a whole toolchain — pyenv, venv, pip, pip-tools and pipx — with a single binary, and it produces a `uv.lock` lockfile that resolves dependencies for **all platforms at once**. That means the same lockfile works whether a developer is on Windows or macOS and CI runs on Linux; there is no separate "platform-specific" lockfile to keep in sync.
+
+uv can also install and manage Python versions itself:
+
+```shell
+uv python install 3.12
+```
+
+This removes the need for a separate tool like pyenv just to get the right Python version.
+
+### Most Robot Framework projects are not packages
+
+A suite of `.robot` files, resources and libraries is an **application** you run — not a library you publish to PyPI. That distinction matters because it means your project needs **no `[build-system]` section at all** in `pyproject.toml`. Trying to treat a test suite as an installable package is a common source of confusion for teams new to `pyproject.toml`-based tooling; for most Robot Framework projects, it simply isn't necessary.
+
+`uv init --no-package` creates exactly this kind of project — a `pyproject.toml` without a `[build-system]` table:
+
+```shell
+uv init --no-package
+```
+
+### Add dependencies
+
+Add Robot Framework and any libraries you need with `uv add`. This updates `pyproject.toml` and `uv.lock`, and installs into a project-local virtual environment:
+
+```shell
+uv add robotframework robotframework-browser robotframework-requests
+```
+
+### Keep dev tools separate
+
+Tools you only need while developing — a linter like [Robocop](https://robocop.readthedocs.io/), or a formatter — are not something the project needs to *run*. Add them to a [PEP 735](https://peps.python.org/pep-0735/) dependency group instead of the runtime dependencies, using `--dev` (or a named group):
+
+```shell
+uv add --dev robotframework-robocop
+```
+
+This keeps `[project.dependencies]` limited to what a suite actually needs to execute, and puts everything else under `[dependency-groups]` in `pyproject.toml`.
+
+### Install from the lockfile in CI
+
+In CI (and any time you want to install exactly what is locked, without letting uv re-resolve anything), use `--frozen`:
+
+```shell
+uv sync --frozen
+```
+
+If `uv.lock` is missing or out of date relative to `pyproject.toml`, this fails loudly instead of silently resolving different versions — which is exactly the behavior you want in a pipeline.
+
+### Run commands in the project environment
+
+`uv run` runs a command inside the project's virtual environment, creating or updating it first if needed:
+
+```shell
+uv run robot tests/
+```
+
+```shell
+uv run rfbrowser init
+```
+
+## What about Poetry?
+
+[Poetry](https://python-poetry.org/) is not dead and is still actively released. If a project already uses it, there is no urgent need to migrate. But there is no reason to start a **new** Robot Framework project with it today — uv covers the same ground (dependency management, virtual environments, lockfiles) plus Python version management, in one tool.
+
+## Where to go next
+
+- [Project Structure](/docs/building-a-project/project-structure) — how to lay out the folders and files around your `pyproject.toml`.
+- [CI](/docs/ci-and-containers/ci) — installing dependencies from the lockfile as part of a CI pipeline.

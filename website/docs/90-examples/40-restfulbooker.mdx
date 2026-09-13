@@ -1,0 +1,36 @@
+---
+sidebar_label: Restful Booker
+title: Restful Booker
+description: A RequestsLibrary example that authenticates, creates, reads, and deletes bookings against the Restful Booker demo API, demonstrating REST API testing with Robot Framework.
+tags: [examples, api-testing]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+This example uses [RequestsLibrary](/docs/libraries/requests) to authenticate
+against the Restful Booker demo API, then create, read, and delete a booking.
+It demonstrates sending JSON payloads, asserting on the response, and reusing
+a suite-level session across test cases.
+
+:::note[Before you start]
+
+This example uses RequestsLibrary. See [RequestsLibrary](/docs/libraries/requests) for installation.
+
+:::
+
+Webpage: https://restful-booker.herokuapp.com/  
+GitHub: https://github.com/mwinteringham/restful-booker  
+Technology: Restful API, Web Service  
+
+import CodeBlock from '@theme/CodeBlock';
+import Source from '!!raw-loader!/code-examples/requests/restful_booker.robot';
+
+Download the example from [here](/code-examples/requests/restful_booker.robot).
+
+<CodeBlock language="robotframework">{Source}</CodeBlock>
+
+## Where to go next
+
+- [RequestsLibrary](/docs/libraries/requests) — installation and usage reference for the library used here.
+- [MFA Login](/docs/examples/mfa_login) — a Browser Library example that combines UI automation with a custom Python keyword library.
