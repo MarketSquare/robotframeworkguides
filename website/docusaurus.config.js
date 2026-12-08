@@ -19,10 +19,13 @@ const config = {
     v4: true,
   },
   markdown: {
+    mermaid: true,
     hooks: {
       onBrokenMarkdownLinks: 'warn',
     },
   },
+  themes: ['@docusaurus/theme-mermaid'],
+  clientModules: [require.resolve('./src/clientModules/d3Transition.js')],
   scripts: [{src: 'https://plausible.io/js/script.js', defer: true, 'data-domain': 'docs.robotframework.org'}],
   presets: [
     [

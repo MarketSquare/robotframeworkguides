@@ -1,0 +1,311 @@
+---
+sidebar_label: Locators and Appium Inspector
+title: Locators and Appium Inspector
+sidebar_position: 5
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+A locator tells the library which element a keyword works on. Good locators keep working when
+the app's layout, texts or language change; bad ones break with every release. This page shows
+how to look inside your app with the Appium Inspector, which locator strategies exist, how to
+write XPath that holds up, and how to keep one set of tests for Android and iOS.
+
+## Looking inside the app with the Appium Inspector
+
+Start the Inspector as described in [Environment setup](environment_setup.mdx#5-appium-inspector),
+enter your capabilities and start a session. The window has three parts:
+
+1. **Screenshot** of the current screen. Click an element to select it.
+2. **Element tree** (the "page source"): every element on the screen, nested as the app
+   builds it.
+3. **Selected element**: all attributes of the element, and the locators the Inspector
+   suggests for it.
+
+Things to know while using it:
+
+- **Refresh after the screen changes.** The Inspector shows a snapshot. After you tap
+  something in the app, click the refresh button to load the new screen.
+- **Try a locator before you use it.** The search button (magnifying glass) lets you enter a
+  strategy and value, and shows how many elements match. A good locator matches exactly one.
+- **Use it to act, too.** You can tap and type in the selected element from the Inspector, to
+  move through the app to the screen you need.
+- **Close the session when you're done**, before you run tests on the same device.
+
+### What the attributes look like
+
+The same button looks different on each platform:
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```xml
+<android.widget.Button
+    resource-id="com.example.pocketnotes:id/editor_save"
+    content-desc="Save note"
+    text="Save"
+    class="android.widget.Button"
+    clickable="true" enabled="true" displayed="true"
+    bounds="[840,120][1040,220]" />
+```
+
+| Attribute | Comes from | Use for locators? |
+| --- | --- | --- |
+| `resource-id` | The view's ID in the app code, or a test ID | **Yes**, the first choice |
+| `content-desc` | The accessibility description, read out by screen readers | Only if it's stable and not translated |
+| `text` | The visible text | Avoid: changes with language and copy edits |
+| `class` | The view type | Only combined with something else |
+| `bounds` | Position on screen | Never |
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```xml
+<XCUIElementTypeButton
+    type="XCUIElementTypeButton"
+    name="editor-save"
+    label="Save"
+    enabled="true" visible="true"
+    x="320" y="44" width="60" height="44" />
+```
+
+| Attribute | Comes from | Use for locators? |
+| --- | --- | --- |
+| `name` | The `accessibilityIdentifier` (falls back to the label when there is none) | **Yes**, the first choice |
+| `label` | The accessibility label, read out by VoiceOver | Avoid: usually the visible, translated text |
+| `value` | The current value, for example the text in a field | Only to check content |
+| `type` | The element type | Only combined with something else |
+| `x`, `y`, `width`, `height` | Position on screen | Never |
+
+</TabItem>
+</Tabs>
+
+## Locator strategies
+
+AppiumLibrary locators have the form `strategy=value`. The most useful strategies:
+
+| Strategy | Example | Android | iOS |
+| --- | --- | --- | --- |
+| `id` | `id=com.example.pocketnotes:id/editor_save` | Matches `resource-id` | Matches `name` |
+| `accessibility_id` | `accessibility_id=editor-save` | Matches `content-desc` | Matches `name` |
+| `xpath` | `xpath=//*[@resource-id="editor-save"]` | Any attribute | Any attribute |
+| `android` | `android=new UiSelector().resourceId("editor-save")` | UI Automator selector, **being removed**, see below | No |
+| `predicate` | `predicate=name == "editor-save"` | No | iOS predicate string |
+| `chain` | ``chain=**/XCUIElementTypeCell[`name BEGINSWITH "note-"`]`` | No | iOS class chain |
+
+A locator without a prefix is treated as `id`, or as XPath when it starts with `//`.
+
+As a rule of thumb, in order of preference:
+
+1. **A test ID** through `id` or `accessibility_id`. Fast, unique and independent of language
+   and layout.
+2. **On iOS, a native query** (`predicate=` or `chain=`) when you need more than one
+   attribute. These run inside XCTest and are much faster than XPath.
+3. **XPath** on a single stable attribute, when the above don't fit.
+4. **Text**, only for texts that never change and when the app has one language.
+
+## Test IDs: the best locators you can get
+
+A **test ID** is an identifier that developers add to an element only so that tests can find
+it. It doesn't change when the text, language or layout changes, so it is by far the most
+stable locator. If your app doesn't have them, asking the developers to add them is the
+single best investment in your suite.
+
+How a test ID ends up in the element tree depends on how the app is built:
+
+| App built with | Developers set | Shows up on Android as | Shows up on iOS as |
+| --- | --- | --- | --- |
+| Native Android | `android:id` | `resource-id`, with the package in front (`com.example.pocketnotes:id/editor_save`) | |
+| Native iOS | `accessibilityIdentifier` | | `name` |
+| React Native | `testID` | `resource-id`, **without** the package (`editor-save`) | `name` |
+| Flutter | `Semantics(identifier: ...)` | `resource-id` | `name` |
+
+Avoid using `contentDescription` on Android or `accessibilityLabel` on iOS as test IDs. Screen
+readers read those out loud, so filling them with technical IDs makes the app worse for
+people who rely on them.
+
+### Agree on a naming convention
+
+Agree with the developers on a convention, write it down, and stick to it. For example:
+
+- `<screen>-<element>`: `login-username`, `editor-save`, `settings-logout`.
+- List items get a stable suffix: `note-item-<note id>`, not `note-item-3` for the third row,
+  because the order changes.
+- Every ID is unique on its screen.
+- An ID describes **what** the element is, not where it is or what it says: `editor-save`,
+  not `top-right-button` or `save-text`.
+
+### Bare resource IDs on Android
+
+React Native and Flutter put the test ID into `resource-id` without the package prefix. The
+`id` strategy is meant for full IDs such as `com.example.pocketnotes:id/editor_save` and can add
+the app's package to a bare value, which then no longer matches. Try `id=editor-save` in the
+Inspector first; if it finds nothing, match the attribute directly:
+
+```robot
+${EDITOR_SAVE}    xpath=//*[@resource-id="editor-save"]
+```
+
+That is fine: it matches one attribute exactly, with no dependency on the tree's structure.
+
+## Writing good XPath
+
+XPath can match any attribute anywhere in the tree, which makes it powerful and easy to
+misuse. A few rules keep XPath locators stable.
+
+**Match on one stable attribute, starting anywhere in the tree:**
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```robot
+# Good: one attribute, any position
+xpath=//*[@resource-id="note-list"]
+xpath=//android.widget.Button[@content-desc="Save note"]
+```
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```robot
+# Good: one attribute, any position
+xpath=//*[@name="note-list"]
+xpath=//XCUIElementTypeButton[@name="editor-save"]
+```
+
+</TabItem>
+</Tabs>
+
+**Don't depend on the tree's structure.** Absolute paths, positions and axes break as soon as
+a developer wraps a view in another view, or a list gets a header:
+
+```robot
+# Bad: breaks when any parent changes
+xpath=/hierarchy/android.widget.FrameLayout/android.widget.LinearLayout[2]/android.widget.Button[1]
+# Bad: depends on which element comes next to which
+xpath=//*[@text="Title"]/following-sibling::*[1]
+xpath=//*[@resource-id="note-title"]/ancestor::*[3]
+```
+
+**Don't match on visible text in an app with more than one language.** A test that clicks
+`//*[@text="Save"]` fails as soon as the device language is Dutch.
+
+**Search inside a stable container when you must.** If an element has no ID of its own, start
+from the nearest one that does:
+
+```robot
+# Acceptable: the note with this title, inside the note list
+xpath=//*[@resource-id="note-list"]//*[@text="Shopping list"]
+```
+
+**Know that XPath is slow**, particularly on iOS, where Appium has to build the whole element
+tree for every XPath query. On a busy screen one lookup can take seconds. A test ID or native
+query is usually much faster. [Speed and measuring](speed_and_measuring.md) shows how to find
+the locators that cost the most time.
+
+### Native queries
+
+When you need more than one attribute, the platforms have their own query languages, which are
+faster than XPath.
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+Older guides use UI Automator selectors (`android=new UiSelector()...`) for this, and
+`UiScrollable` to scroll. **Google is removing both from UI Automator**, and the UiAutomator2
+driver already logs a warning when it sees them. Don't start using them now.
+
+Their replacements in the driver (version 10.2 and newer) are the Android predicate string and
+class chain strategies, for example `text == 'Save' AND clickable == true`. AppiumLibrary 3.2.1
+has no locator prefix for them yet, so in AppiumLibrary use `id`, `accessibility_id` or a simple
+XPath for finding elements, and the driver's `mobile: scroll` command, which does accept these
+strategies, for scrolling. See
+[Scrolling and elements outside the screen](stable_tests.md#scrolling-and-elements-outside-the-screen)
+and the driver's [migration guide](https://appium.github.io/appium-uiautomator2-driver/latest/guides/migrating-from-uiscrollable/).
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```robot
+# Predicate string: a button with this identifier that is visible
+predicate=type == "XCUIElementTypeButton" AND name == "editor-save" AND visible == 1
+
+# Class chain: all cells whose identifier starts with note-item-
+chain=**/XCUIElementTypeCell[`name BEGINSWITH "note-item-"`]
+```
+
+</TabItem>
+</Tabs>
+
+## One test, two platforms
+
+Tests describe what the user does; that is the same on both platforms. Only the locators
+differ. Keep them out of the tests, in one resource file per platform with **the same
+variable names**:
+
+```text
+resources/
+├── locators/
+│   ├── android.resource
+│   └── ios.resource
+└── notes.resource
+```
+
+```robot title="resources/locators/android.resource"
+*** Variables ***
+${LOGIN_USERNAME}      xpath=//*[@resource-id="login-username"]
+${LOGIN_PASSWORD}      xpath=//*[@resource-id="login-password"]
+${LOGIN_SUBMIT}        xpath=//*[@resource-id="login-submit"]
+${NOTE_LIST}           xpath=//*[@resource-id="note-list"]
+${NOTE_LIST_ADD}       xpath=//*[@resource-id="note-list-add"]
+```
+
+```robot title="resources/locators/ios.resource"
+*** Variables ***
+${LOGIN_USERNAME}      accessibility_id=login-username
+${LOGIN_PASSWORD}      accessibility_id=login-password
+${LOGIN_SUBMIT}        accessibility_id=login-submit
+${NOTE_LIST}           accessibility_id=note-list
+${NOTE_LIST_ADD}       accessibility_id=note-list-add
+```
+
+Pick the file with a variable that you set on the command line:
+
+```robot title="resources/notes.resource"
+*** Settings ***
+Library     AppiumLibrary    timeout=10s
+Resource    locators/${PLATFORM}.resource
+
+
+*** Keywords ***
+Log In As
+    [Arguments]    ${username}    ${password}
+    Wait Until Element Is Visible    ${LOGIN_USERNAME}
+    Input Text      ${LOGIN_USERNAME}    ${username}
+    Input Text      ${LOGIN_PASSWORD}    ${password}
+    Click Element   ${LOGIN_SUBMIT}
+    Wait Until Element Is Visible    ${NOTE_LIST}
+```
+
+```bash
+robot -v PLATFORM:android tests/
+robot -v PLATFORM:ios tests/
+```
+
+The tests and keywords stay the same for both platforms. When an element exists on only one
+platform, or a flow differs (for example a system permission dialog), handle it in a keyword
+with an `IF` on `${PLATFORM}`, not in the test.
+
+[Suite design](suite_design.mdx) builds on this structure for a whole suite.
+
+## Checklist for a new locator
+
+- [ ] It matches exactly one element (check with the Inspector's search).
+- [ ] It uses a test ID, or one stable attribute.
+- [ ] It contains no positions (`[2]`), no absolute paths and no `following-sibling`,
+      `preceding-sibling` or `ancestor` axes.
+- [ ] It doesn't depend on visible text, unless the app has one language and the text never
+      changes.
+- [ ] It is defined once, in a locator file, not repeated in tests.
+- [ ] If the element has no test ID, there is a request to the developers to add one.
