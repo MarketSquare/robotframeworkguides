@@ -9,7 +9,7 @@ Questions before you start? Ask in an [issue](https://github.com/MarketSquare/ro
 
 - **Fixes.** Typos, broken links, outdated versions, examples that no longer run. Open a pull request straight away; no issue needed.
 - **New pages or sections.** Open an issue first, or comment on an existing one, so we can agree on scope and place in the sidebar before you write a lot.
-- **Tools and libraries.** A page about a library, a reporting tool, a listener and so on. See [Tools and services](#tools-and-services) for what fits and how.
+- **Tools and libraries.** A page about a reporting tool, a listener, a widely used library and so on. See [Libraries](#libraries) and [Tools and services](#tools-and-services) for what fits and how.
 
 ## Your first pull request
 
@@ -106,11 +106,21 @@ What decides is the content, not who makes the tool. A page on running Robot Fra
 
 ### Open source tools
 
-Open source tools and libraries from the Robot Framework ecosystem are always welcome: on their own page, in the guides, and in the [library overview](https://docs.robotframework.org/docs/different_libraries/overview). To add a library to that overview, add an entry to `website/docs/different_libraries/libraries.table.js` and copy the fields of an existing entry.
+Open source tools from the Robot Framework ecosystem are always welcome in the guides. For libraries, see [Libraries](#libraries) below for where they fit.
 
 That includes tools whose authors or employers offer paid support or services around them, as long as the tool itself is open source.
 
 For a tool with a free edition and a paid edition, look at what the content needs. If everything works with the free, open source edition, treat it as an open source tool. If the content needs the paid edition, treat it as a commercial tool.
+
+### Libraries
+
+There are hundreds of Robot Framework libraries, and the guides can't cover them all. We use three levels:
+
+1. **Every library: [awesome-robotframework](https://github.com/MarketSquare/awesome-robotframework).** This is the catalogue of the ecosystem. Add your library there first; the guides link to it.
+2. **Mentioned in a guide.** The guides about a field, such as web, mobile or API testing, discuss the libraries for that field when they help readers choose. Common choices are explained; other libraries get a sentence with a link, or the guide points to awesome-robotframework.
+3. **Own page and a place in the [library overview](https://docs.robotframework.org/docs/different_libraries/overview).** For libraries that are widely used in their field and actively maintained, where the page adds something the library's own documentation doesn't. The question we ask: should a reader who starts out in this field know this library? We decide this case by case, so open an issue before you write the page.
+
+To add a library to the library overview, add an entry to `website/src/components/Grid/LibraryGrid.js` and copy the fields of an existing entry.
 
 ### Commercial tools and services
 
