@@ -1,0 +1,76 @@
+---
+sidebar_label: Overview
+title: API Testing with Robot Framework
+sidebar_position: 1
+---
+
+This section shows how to test HTTP APIs with Robot Framework: how to pick a library, send
+requests and check responses, and build a suite that stays reliable and fast as it grows.
+
+After reading it you will know:
+
+- what an API test does and what it should check,
+- which libraries exist and when each one fits,
+- how to handle sessions, authentication, headers and test data,
+- how to structure a suite so a change in the API is fixed in one place,
+- why API tests get flaky (pass one run and fail the next, without any change) or slow, and how
+  to find and fix the causes.
+
+The guide assumes you know the basics of Robot Framework. If you don't, start with
+[Getting Started](/docs/getting_started/testing). The examples need Python 3.10 or newer and
+Robot Framework 7.0 or newer.
+
+## How an API test runs
+
+An API test has fewer moving parts than a UI test. There is no browser or device: the test
+sends an HTTP request and checks the response.
+
+| Layer | What it does |
+| --- | --- |
+| **Test suite** | Your `.robot` and `.resource` files: test cases and keywords in the language of the domain ("Create Booking", "Booking Should Not Exist"). |
+| **API library** | Turns keywords such as `GET On Session` into HTTP requests, and gives you the response. [RequestsLibrary](../different_libraries/requests.md) is the most used one; [Choosing a library](choosing_a_library.md) compares the options. |
+| **HTTP client** | Does the network work: connections, TLS, cookies, redirects. RequestsLibrary uses the Python [requests](https://requests.readthedocs.io/) package. |
+| **API under test** | The service that receives the request, usually through a load balancer or API gateway, and answers with a status code, headers and a body. |
+
+A test usually does three things:
+
+1. **Arrange:** log in, and create the data the test needs.
+2. **Act:** send the request you want to test.
+3. **Assert:** check the status code, the body, and sometimes the headers or the state of the
+   system afterwards.
+
+## What makes API testing different
+
+If you have written UI tests, some things will feel familiar, and some are different:
+
+- **Tests are fast.** A request takes milliseconds, not seconds. You can afford many more
+  tests, and you can use the API to set up data for slower UI tests.
+- **There is no screen to look at.** Everything the test knows comes from the response. A
+  test that only checks the status code checks very little: the guide shows how to check the
+  body, and how to use a schema (a description of which fields a response has, and of what type)
+  to check its shape.
+- **The contract matters.** Other teams and apps depend on the API. Field names, types and
+  status codes are a promise, and tests are how you notice when it breaks.
+- **Data is shared.** Tests talk to a real service with a real database. Tests that depend on
+  data someone else can change, or that leave data behind, are the main source of flaky API
+  suites.
+- **Secrets end up in logs.** Robot Framework logs every request and response. Passwords and
+  tokens need care to stay out of `log.html`.
+
+## How to read this section
+
+**New to API testing?** Read the pages in order:
+
+1. [Choosing a library](choosing_a_library.md): what to use to send requests.
+2. [Your first API test](first_api_test.mdx): install the tools and write tests against a public practice API.
+3. [Requests and responses](requests_and_responses.md): sessions, headers, authentication, and how to check a response properly.
+
+**Already have an API suite?** Jump to the pages about keeping it healthy:
+
+- [Suite design](suite_design.mdx): a keyword layer for the API, test data that each test owns, and settings per environment.
+- [Stable and fast tests](stable_and_fast.md): the patterns behind most flaky API tests, running tests in parallel, and measuring.
+
+The examples in this section use [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html),
+a public API made for practising API testing. It is shared by everyone who practises with it
+and is reset regularly, so the examples create their own data instead of relying on what is
+there. All examples can be downloaded and run as they are.

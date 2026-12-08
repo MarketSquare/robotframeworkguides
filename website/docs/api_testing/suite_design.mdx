@@ -1,0 +1,147 @@
+---
+sidebar_label: Suite design
+title: Designing an API test suite
+sidebar_position: 5
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import Resource from '!!raw-loader!/code-examples/api_testing/resources/booker_api.resource';
+import Bookings from '!!raw-loader!/code-examples/api_testing/bookings.robot';
+
+A first suite calls the library directly from the tests, as in
+[Your first API test](first_api_test.mdx). That stops working once there are more than a handful
+of tests: a renamed field or a new header means changing every test, and tests start tripping over
+each other's data. This page shows a structure that avoids both.
+
+## Layout
+
+```text
+api-tests/
+├── requirements.txt
+├── bookings.robot                 # test cases
+├── resources/
+│   └── booker_api.resource        # one keyword per API operation
+├── libraries/
+│   └── JsonSchema.py              # small Python helpers
+└── schemas/
+    └── booking.json               # the expected shape of responses
+```
+
+Keep this layout when you download the example files: `bookings.robot` finds the resource file,
+the library and the schema through these relative paths.
+
+As the suite grows, split the tests into one `.robot` file per area of the API, and the keywords
+into one `.resource` file per area. The [project structure](../examples/project_structure.mdx)
+example shows a larger layout.
+
+## A keyword layer for the API
+
+Tests should read as what they check, not as HTTP calls. Put every call to the API in a keyword,
+one keyword per operation, in a resource file. Tests use only those keywords:
+
+<CodeBlock language="robotframework" title="resources/booker_api.resource">{Resource}</CodeBlock>
+
+The keyword layer is the one place that knows:
+
+- **URLs and HTTP methods.** If `/booking` moves to `/v2/bookings`, one keyword changes.
+- **How to log in,** and how to keep the password out of the log.
+- **What status a call should return.** `Delete Booking` knows that Restful Booker answers `201`.
+  A test that deletes a booking doesn't need to.
+- **The schema of each response.** `Get Booking` checks the shape of every booking any test reads.
+- **Valid test data.** `Booking Data` returns a complete, valid booking. A test changes only the
+  fields it is about: `Booking Data    totalprice=${500}`.
+
+Keywords return plain values, such as an id or a dictionary, not response objects. That keeps HTTP
+details out of the tests.
+
+## Tests that own their data
+
+The most common cause of flaky API tests is shared data: a test reads a record another test
+changed, or expects a list to have a certain length while another test adds to it. The fix is a
+simple rule: **each test creates the data it needs, and removes it afterwards.**
+
+<CodeBlock language="robotframework" title="bookings.robot">{Bookings}</CodeBlock>
+
+- **`Test Setup`** creates a fresh booking for each test and stores its id in `${BOOKING_ID}`,
+  a test-scoped variable. It sets the variable to `${None}` first, so the teardown still works
+  when creating the booking fails.
+- **`Test Teardown`** deletes it, also when the test fails. A test that deletes the booking
+  itself sets `${BOOKING_ID}` to `${None}` straight after, so the teardown knows there is nothing
+  left to do.
+- **Tests check what must not work, too.** `Booking Cannot Be Changed Without Login` sends a
+  change without the token and checks that the API refuses it, and that the booking didn't change.
+- **Tests never assume what else is in the system.** They don't count all bookings, or expect a
+  booking with a fixed id to exist.
+
+When creating data through the API isn't possible, for example for reference data that only an
+admin process can add, create it once per suite in the `Suite Setup`, give it a name that is
+unique per run, and never change it in tests.
+
+:::tip[Unique names]
+When tests run in parallel, or several pipelines share an environment, names that are the same in
+every run collide. Add something unique, such as a timestamp or a random part:
+`Booking Data    lastname=Lovelace-${{ uuid.uuid4().hex[:8] }}`. Checks that compare the name then
+compare with the same generated value, not with a fixed one.
+:::
+
+## Data that a crashed run left behind
+
+Teardowns don't run when a CI job is cancelled or the machine dies, so a shared environment
+slowly fills up with test data. Give all test data a recognisable prefix, such as `robot-`, and
+remove old data with that prefix regularly: in the `Suite Setup` of the suite that creates it, or
+in a scheduled cleanup job.
+
+## Settings per environment
+
+The same suite usually runs against several environments: a local service, a test environment,
+acceptance. Keep what differs between them out of the tests:
+
+- **Defaults for local runs in the resource file.** `${BOOKER_URL}` points at the public Restful
+  Booker; `%{BOOKER_USER=admin}` reads an environment variable, with a default.
+- **Overrides from the command line:**
+
+  ```bash
+  robot --variable BOOKER_URL:https://booker.test.example.com bookings.robot
+  ```
+
+- **Or a variable file per environment,** for more than a couple of settings (YAML variable files need `pip install pyyaml`):
+
+  ```bash
+  robot --variablefile environments/test.yaml bookings.robot
+  ```
+
+- **Secrets from the environment,** set by your CI system's secret store, never from files in the
+  repository.
+
+## Tags
+
+Tags let you run part of the suite. A few that pay off in API suites:
+
+| Tag | Use |
+| --- | --- |
+| `smoke` | A few fast tests that show the API is up and the main flows work. Run them first, or after every deploy. |
+| `read-only` | Tests that change nothing, safe to run against shared or production-like environments. |
+| `known-issue` | Tests for a bug that is reported but not fixed yet. Add the reserved tag `robot:skip-on-failure` too: the test still runs, and is marked as skipped instead of failed while the bug is there. |
+
+Give a test tags with `[Tags]`, and choose which tests run with `--include` and `--exclude`:
+
+```bash
+robot --include smoke bookings.robot
+robot --exclude known-issue bookings.robot
+```
+
+`Booking Without Last Name Is Rejected` in the example is a known issue: Restful Booker answers a
+booking without a `lastname` with `500 Internal Server Error`, where `400 Bad Request` would be
+expected. The test documents the problem without blocking the pipeline. Once the bug is fixed the
+test simply passes, and nothing tells you: run `robot --include known-issue` now and then, and
+remove the tags from tests that pass.
+
+Download the complete example from [here](/code-examples/api_testing/bookings.robot) with its
+[resource file](/code-examples/api_testing/resources/booker_api.resource),
+[schema library](/code-examples/api_testing/libraries/JsonSchema.py) and
+[schema](/code-examples/api_testing/schemas/booking.json). Run it with:
+
+```bash
+pip install robotframework robotframework-requests jsonschema
+robot bookings.robot
+```
