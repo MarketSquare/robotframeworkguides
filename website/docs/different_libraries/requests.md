@@ -32,3 +32,8 @@ Quick Get A JSON Body Test
 ```
 
 See examples for [Restful Booker](/docs/examples/restfulbooker)
+
+## Learn more
+
+The [API Testing](/docs/api_testing/overview) section shows how to use RequestsLibrary in a real
+suite: sessions, authentication, checking responses with a schema, test data and parallel runs.

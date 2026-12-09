@@ -1,0 +1,126 @@
+---
+sidebar_label: Your first API test
+title: Your first API test
+sidebar_position: 3
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import FirstTest from '!!raw-loader!/code-examples/api_testing/first_api_test.robot';
+
+This page sets up the tools and walks through a first suite against
+[Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html), a public practice API
+for hotel bookings.
+
+## Install the tools
+
+You need Python 3.10 or newer, and Robot Framework 7.0 or newer: the examples use `VAR` and
+`RETURN`, which older versions don't have. Create a virtual environment for the project, so its packages
+don't mix with other projects, and install Robot Framework and RequestsLibrary:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install robotframework robotframework-requests
+```
+
+Write the versions you use to a `requirements.txt`, so your colleagues and your CI pipeline
+install the same ones. Run it again whenever you install another package:
+
+```bash
+pip freeze > requirements.txt
+```
+
+## Look at the API first
+
+Before you write a test, send a request by hand and look at what comes back. That tells you what
+"correct" looks like, and saves you from guessing in the test:
+
+```bash
+curl -i https://restful-booker.herokuapp.com/booking/1
+```
+
+Restful Booker is shared and reset regularly, so booking `1` may not exist when you try. Then
+`curl https://restful-booker.herokuapp.com/booking` lists the ids that do.
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+...
+
+{"firstname":"Luna","lastname":"Ryan","totalprice":111,"depositpaid":true,
+ "bookingdates":{"checkin":"2018-01-01","checkout":"2019-01-01"},"additionalneeds":"Breakfast"}
+```
+
+Any HTTP client works for this, such as `curl`, [HTTPie](https://httpie.io/cli), or the REST
+client in your editor. The [API documentation](https://restful-booker.herokuapp.com/apidoc/index.html)
+lists the endpoints, but check what the API really does: Restful Booker has a few surprises, and
+so do most real APIs.
+
+## The suite
+
+Download the example from [here](/code-examples/api_testing/first_api_test.robot).
+
+<CodeBlock language="robotframework" title="first_api_test.robot">{FirstTest}</CodeBlock>
+
+Save it as `first_api_test.robot` in your project folder and run it from that folder:
+
+```bash
+robot first_api_test.robot
+```
+
+The console ends with a summary:
+
+```text
+==============================================================================
+First Api Test :: First API tests against Restful Booker, a public... | PASS |
+3 tests, 3 passed, 0 failed
+==============================================================================
+Output:  /path/to/project/output.xml
+Log:     /path/to/project/log.html
+Report:  /path/to/project/report.html
+```
+
+Open `log.html` afterwards. For every request it shows the URL, the headers and the body that
+were sent, and the status, headers and body that came back. That is the first place to look when
+a test fails.
+
+## What the suite shows
+
+**One session for the whole suite.** `Create Session` in the suite setup gives the base URL a
+name, `booker`, and every request uses it. Requests in a session reuse the connection, which
+is faster, and share headers and cookies. `Suite Teardown` closes the sessions.
+
+**`verify=${True}` and `timeout=10`.** RequestsLibrary doesn't check the server's TLS certificate
+unless you ask it to, so a test would not notice that it talks to the wrong server. Always pass
+`verify=${True}`, or the path to your company's CA bundle when your test environment uses
+certificates of its own. The timeout makes a request fail after 10 seconds without an answer,
+instead of waiting forever.
+
+**Status codes are checked for you.** `GET On Session` fails on any `4xx` or `5xx` response, so
+`Create A Booking` doesn't need its own check for errors. It does check for `200` explicitly to
+show how. When you *expect* an error, say which one with `expected_status`, as `Unknown Booking Returns
+404` does.
+
+**Read the API, not the docs.** `API Is Up` expects `201 Created` from `/ping`, which is an odd
+answer for a health check, but it is what Restful Booker returns. A test describes the behaviour
+you rely on; if you think the behaviour is wrong, report it, but don't let a test pass by
+accident.
+
+**Check the body, not only the status.** A `200` only says the server answered. `Create A
+Booking` checks that the booking came back with the values that were sent, and that it got an
+id. Then it reads the booking back with that id, and checks with `Dictionary Should Contain Sub
+Dictionary` that every field it sent was stored. It doesn't read an existing booking such as
+booking `1`: on a shared API, someone else may have changed or deleted it.
+
+**`json=` sends JSON.** Passing a dictionary as `json=` sends it as a JSON body with the
+`Content-Type: application/json` header. Numbers and booleans need to be real numbers and
+booleans, such as `${420}` and `${True}`: `totalprice=420` without `${}` would send the text
+`"420"`.
+
+## Next steps
+
+This suite is fine for a start, but it has the problems most API suites grow into: the tests call
+RequestsLibrary directly, so a change in the API means changing every test, and nothing cleans up
+the booking it creates. [Requests and responses](requests_and_responses.md) covers headers,
+authentication and better checks; [Suite design](suite_design.mdx) shows how to structure a
+suite that stays maintainable.
