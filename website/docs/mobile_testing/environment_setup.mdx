@@ -1,0 +1,372 @@
+---
+sidebar_label: Environment setup
+title: Setting up a mobile test environment
+sidebar_position: 3
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+This page gets you from an empty machine to a running emulator or simulator that Appium can
+control. At the end you will have:
+
+- the Appium server with the Android and/or iOS driver installed,
+- an Android emulator or iOS simulator (or a real device) that Appium can see,
+- a build of your app that is suitable for testing,
+- the Appium Inspector, to look inside your app's screens.
+
+:::info Versions used on this page
+Checked in December 2026 with **Appium 4.0** (released November 2026), UiAutomator2 driver
+10.x, XCUITest driver 13.x and AppiumLibrary 3.2.1. Commands change between major versions;
+when something doesn't match, check the [Appium documentation](https://appium.io/docs/en/latest/).
+:::
+
+## What runs where
+
+| Platform | Test machine can be | Needs |
+| --- | --- | --- |
+| **Android** | Linux, macOS or Windows | Java (JDK 17 or newer), Android SDK, an emulator or a device with USB debugging |
+| **iOS** | **macOS only** | Xcode with its command line tools, a simulator or a device |
+
+iOS testing needs a Mac, because Xcode and the iOS simulators only run on macOS. That also
+applies to CI: iOS tests run on macOS machines.
+
+## 1. Install the Appium server
+
+Appium is a Node.js program. Appium 4 needs **Node.js 22.22.2 or newer** (or 24.15+). Check
+your version with `node --version`, and install a newer one from [nodejs.org](https://nodejs.org)
+or with a version manager such as `nvm` if needed.
+
+```bash
+npm install -g appium
+appium --version
+```
+
+Appium itself doesn't know how to drive a phone. You install a **driver** per platform:
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```bash
+appium driver install uiautomator2
+```
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```bash
+appium driver install xcuitest
+```
+
+</TabItem>
+</Tabs>
+
+Each driver comes with a **doctor** command that checks your machine for everything it needs,
+and tells you what is missing. Run it after you finish the platform setup below:
+
+```bash
+appium driver doctor uiautomator2
+appium driver doctor xcuitest
+```
+
+Start the server with:
+
+```bash
+appium
+```
+
+By default it listens on `http://127.0.0.1:4723`. Leave it running in its own terminal while
+you run tests.
+
+:::caution No more `/wd/hub`
+Older examples connect to `http://127.0.0.1:4723/wd/hub`. Since Appium 2 the server's base path
+is `/`, so the address is just `http://127.0.0.1:4723`. A `404` when opening a session usually
+means the URL still has `/wd/hub` at the end.
+:::
+
+:::note AppiumLibrary and Appium 4
+AppiumLibrary 3.2.1 was released before Appium 4. Its common keywords use standard WebDriver
+commands, which Appium 4 supports. If you run into an incompatibility, you can stay on
+Appium 3 (`npm install -g appium@3`) with driver versions that support it, until the library
+catches up.
+:::
+
+## 2. Set up the platform
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+### Install the Android SDK
+
+The easiest way is to install [Android Studio](https://developer.android.com/studio), which
+includes the SDK, the emulator and a bundled JDK. On a CI machine you can install only the
+[command line tools](https://developer.android.com/studio#command-line-tools-only) and use
+`sdkmanager` instead.
+
+Then tell Appium where the SDK and Java are, for example in `~/.bashrc` or `~/.zshrc`:
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"              # macOS: $HOME/Library/Android/sdk
+export JAVA_HOME="/path/to/jdk"                      # e.g. Android Studio's bundled JBR
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+```
+
+On Windows, set the same variables in the system environment settings.
+
+### Create and start an emulator
+
+In Android Studio, open the **Device Manager** and create a virtual device (an "AVD"). Pick a
+recent Android version, and a system image that matches your computer's processor: **x86_64**
+on Intel and AMD machines, **arm64** on Apple Silicon Macs.
+
+Start it from Android Studio, or from the command line:
+
+```bash
+emulator -list-avds
+emulator -avd Pixel_8_API_36            # add -no-window to run it without a window, e.g. on CI
+adb devices                             # should list emulator-5554   device
+```
+
+Emulators need **hardware acceleration** to be usable: KVM on Linux, the Hypervisor framework
+on macOS (built in), and the Windows Hypervisor Platform on Windows. On Linux, check that
+`/dev/kvm` exists and that your user may use it (usually by being in the `kvm` group).
+
+### Or use a real device
+
+Enable **Developer options** and **USB debugging** on the phone, connect it with a cable and
+accept the prompt on the phone. It should then appear in `adb devices`.
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+### Install Xcode
+
+Install [Xcode](https://developer.apple.com/xcode/) from the App Store, open it once to finish
+the installation, and install the command line tools:
+
+```bash
+xcode-select --install
+sudo xcode-select --switch /Applications/Xcode.app
+```
+
+Install at least one iOS simulator runtime in Xcode under **Settings → Components** (called
+**Platforms** in older Xcode versions).
+
+### Start a simulator
+
+```bash
+xcrun simctl list devices available
+xcrun simctl boot "iPhone 17"
+open -a Simulator
+```
+
+You don't have to boot the simulator yourself: Appium starts the one you ask for in the
+capabilities. Booting it first makes the first test start faster.
+
+### WebDriverAgent
+
+The XCUITest driver controls the app through a helper app called **WebDriverAgent**, which it
+builds and installs on the simulator or device. The first session takes several minutes
+because of that build; later sessions reuse it.
+
+### Or use a real device
+
+Real iPhones need extra work, because everything installed on them must be **signed**:
+
+- an Apple developer account, and the device registered in it,
+- a signing certificate and provisioning profile that cover the device,
+- **Developer Mode** turned on on the iPhone (Settings → Privacy & Security),
+- WebDriverAgent signed with your team. You pass your team ID with the `appium:xcodeOrgId`
+  and `appium:xcodeSigningId` capabilities, or sign it once in Xcode.
+
+The [XCUITest driver documentation](https://appium.github.io/appium-xcuitest-driver/latest/preparation/real-device-config/)
+describes the options step by step. Plan for this to take a while the first time.
+
+</TabItem>
+</Tabs>
+
+## 3. Get a build of your app
+
+Appium installs and starts the app from a build file. Which file you need depends on where
+the app runs:
+
+| Platform | Runs on | Build file |
+| --- | --- | --- |
+| Android | Emulator and device | `.apk` |
+| iOS | Simulator | `.app` folder, built for the simulator (often zipped) |
+| iOS | Real device | `.ipa`, signed for that device |
+
+An iOS simulator build doesn't run on a real iPhone, and a device build doesn't run on a
+simulator. Ask your developers for both if you test on both.
+
+### Ask for a test build
+
+Most apps have several kinds of builds: development builds with debug screens, release
+builds for the stores, and so on. For automated tests, ask your developers for a dedicated
+**test build** with:
+
+- **Test IDs compiled in.** Element IDs that exist only for automation (see
+  [Locators and Appium Inspector](locators_and_inspector.mdx)). Without them, tests fall back
+  to fragile locators.
+- **No over-the-air updates.** Some frameworks (Expo, CodePush and similar) download new code
+  when the app starts. During a test run that can show an "update available" screen, or
+  change the code under test without anyone noticing.
+- **No developer launcher or debug overlays.** A development menu or launcher screen that
+  opens before the app blocks every test.
+- **A separate app ID**, such as `com.example.pocketnotes.test`, so it can be installed next
+  to the store version, and so the tests can check they are talking to the right build.
+- **The right processor architecture.** An Android emulator on an Apple Silicon Mac runs arm64,
+  so the build must contain arm64 code if it has any native code.
+
+### Android: from AAB to APK
+
+Android builds are often delivered as an **Android App Bundle** (`.aab`), which is meant for the
+Play Store and can't be installed directly. Google's [bundletool](https://developer.android.com/tools/bundletool)
+turns it into an installable APK:
+
+```bash
+java -jar bundletool.jar build-apks --bundle=pocketnotes.aab --output=pocketnotes.apks --mode=universal
+unzip -o pocketnotes.apks universal.apk
+mv universal.apk pocketnotes.apk
+```
+
+Without signing options, bundletool signs the APK with your local debug key, which is fine
+for emulators and for devices in developer mode.
+
+### Installing the build
+
+You can let Appium install the app with the `appium:app` capability (next section), or
+install it yourself, which is faster when you run many sessions against the same build:
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```bash
+adb install -r pocketnotes.apk
+```
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```bash
+xcrun simctl install booted PocketNotes.app
+```
+
+</TabItem>
+</Tabs>
+
+If the app is already installed, start it by its ID (`appium:appPackage` and
+`appium:appActivity` on Android, `appium:bundleId` on iOS) instead of passing `appium:app`.
+
+## 4. Capabilities
+
+Capabilities tell Appium what to start. Names without a prefix are standard WebDriver
+capabilities; Appium's own ones start with `appium:`. Since Appium 4, standard capability names
+are **case sensitive**: write `platformName`, not `PlatformName`.
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```json
+{
+  "platformName": "Android",
+  "appium:automationName": "UiAutomator2",
+  "appium:deviceName": "Android Emulator",
+  "appium:app": "/path/to/pocketnotes.apk",
+  "appium:appWaitActivity": "*"
+}
+```
+
+`appium:udid` (from `adb devices`) selects a specific device when several are connected.
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```json
+{
+  "platformName": "iOS",
+  "appium:automationName": "XCUITest",
+  "appium:deviceName": "iPhone 17",
+  "appium:platformVersion": "26.0",
+  "appium:app": "/path/to/PocketNotes.app"
+}
+```
+
+`appium:udid` (from `xcrun simctl list` or `xcrun xctrace list devices`) selects a specific
+simulator or device.
+
+</TabItem>
+</Tabs>
+
+In Robot Framework you pass the same values as named arguments to `Open Application`; see
+[Your first mobile test](first_mobile_test.mdx).
+
+## 5. Appium Inspector
+
+The [Appium Inspector](https://github.com/appium/appium-inspector) shows the screen of your app
+next to its element tree, so you can see which attributes each element has and try locators.
+You will use it constantly while writing tests.
+
+You can run it as a desktop app (download it from the
+[releases page](https://github.com/appium/appium-inspector/releases)), or as an Appium plugin
+that serves it from the Appium server:
+
+```bash
+appium plugin install inspector
+appium --use-plugins=inspector
+```
+
+Then open `http://127.0.0.1:4723/inspector` in a browser, enter the capabilities from the
+previous section, and click **Start Session**.
+
+:::tip
+The desktop Inspector opens a session on the same server as your tests. Close the Inspector
+session before you start a test run, or the two will compete for the device.
+:::
+
+[Locators and Appium Inspector](locators_and_inspector.mdx) explains how to use it to find good
+locators.
+
+## Running emulators in Docker
+
+On Linux you can run the Android emulator and the Appium server together in a Docker container.
+This gives every developer and the CI the same Android version, emulator settings and Appium
+version, and it makes a fresh emulator a single command away.
+
+Points to know before you start:
+
+- **Linux with KVM only.** The container needs access to `/dev/kvm` (for example
+  `docker run --device /dev/kvm ...`). Docker Desktop on macOS and Windows has no KVM, so it
+  can't run the emulator at a usable speed; use a native emulator there.
+- **Images are big**: several gigabytes, because they contain the SDK, the emulator and a
+  system image. Build or pull them once and keep them.
+- **Mind the licence.** Android system images are covered by Google's SDK licence, which allows
+  using them but not redistributing them publicly. If you build your own image, keep it in a
+  private registry.
+- **Expose the Appium port** (`-p 4723:4723`), so your tests on the host connect to
+  `http://127.0.0.1:4723` exactly as they would to a native setup. The suite then doesn't care
+  which one it talks to.
+- **Mount the folder with builds** into the container, so a new APK can be installed without
+  rebuilding the image or restarting the emulator.
+- **Wait for the full boot.** An emulator that is "started" isn't ready yet; wait until
+  `adb shell getprop sys.boot_completed` returns `1` before you start a session.
+
+Community images such as [docker-android](https://github.com/budtmo/docker-android) are a good
+starting point. There is no official Docker image for iOS simulators, because they need macOS.
+
+## When the setup doesn't work
+
+| Error or symptom | Likely cause |
+| --- | --- |
+| `404` / `unknown command` when the session starts | The URL ends in `/wd/hub`; use `http://127.0.0.1:4723`. |
+| Appium refuses to start or install a driver | Node.js is too old for the Appium version. |
+| `Could not find a driver for automationName ...` | The driver isn't installed: `appium driver list --installed`. |
+| `Could not find a connected Android device` | The emulator isn't running, or `adb` isn't on the `PATH`. Check `adb devices`. |
+| Emulator starts very slowly or not at all | No hardware acceleration: KVM missing on Linux, or the wrong system image for your processor. |
+| `INSTALL_FAILED_NO_MATCHING_ABIS` | The APK lacks native code for the emulator's processor (for example x86_64-only on an arm64 emulator). |
+| `Unable to resolve the launchable activity` or the wrong app starts | The installed build has a different app ID than the capabilities ask for. |
+| iOS session hangs, then fails while building WebDriverAgent | Usually signing (real devices) or an Xcode problem. Run `appium driver doctor xcuitest` and check the Appium log. |
+| Session drops mid-run (`socket hang up`, `Could not proxy command`) | The connection between Appium and the device was lost. Rerun the failed tests (see [Re-Execute failed tests](../flaky_tests.md)); if it happens often, check the device's memory and the Appium log. |
+
+The Appium server log is the best place to look first: it shows every command, the
+capabilities it received and the full error.

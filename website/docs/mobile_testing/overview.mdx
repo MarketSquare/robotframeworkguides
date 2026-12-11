@@ -1,0 +1,105 @@
+---
+sidebar_label: Overview
+title: Mobile Testing with Robot Framework
+sidebar_position: 1
+---
+
+This section shows how to test native Android and iOS apps with Robot Framework: how to set up
+the tools, write your first test, and build a suite that stays reliable and fast as it grows.
+
+After reading it you will know:
+
+- which pieces a mobile test needs and how they work together,
+- how to set up Android and iOS so you can run tests on emulators, simulators and real devices,
+- how to find elements and write tests that keep working when the app changes,
+- why mobile tests get flaky or slow, and how to find and fix the causes.
+
+The guide assumes you know the basics of Robot Framework. If you don't, start with
+[Getting Started](/docs/getting_started/testing).
+
+## How a mobile test runs
+
+Robot Framework can't talk to a phone directly. A mobile test passes through a few layers, and
+most problems you will hit live in one of them, so it pays to know them.
+
+```mermaid
+flowchart LR
+    RF["Robot Framework<br/>test suite"] --> LIB["Mobile library<br/>(e.g. AppiumLibrary)"]
+    LIB -- "HTTP (WebDriver protocol)" --> SRV["Appium server"]
+    SRV --> DRV_A["UiAutomator2 driver"]
+    SRV --> DRV_I["XCUITest driver"]
+    DRV_A --> AND["Android emulator<br/>or device"]
+    DRV_I --> IOS["iOS simulator<br/>or device"]
+    AND --- APP_A["App under test"]
+    IOS --- APP_I["App under test"]
+```
+
+| Layer | What it does |
+| --- | --- |
+| **Test suite** | Your `.robot` and `.resource` files: test cases and keywords, written in the language of the app ("Create a note", "Search for a note"). |
+| **Mobile library** | Turns keywords such as `Click Element` into commands for the Appium server. [AppiumLibrary](../different_libraries/appium.md) is the most used one; [Choosing a library](choosing_a_library.md) compares the options. |
+| **Appium server** | A Node.js program that receives the commands over HTTP and passes them to the right driver. One server can serve Android and iOS. |
+| **Driver** | Does the platform-specific work. **UiAutomator2** drives Android apps through Google's UI Automator framework; **XCUITest** drives iOS apps through Apple's XCTest framework, using a helper app called WebDriverAgent. |
+| **Device** | An Android emulator, an iOS simulator or a real phone, connected to the machine running the Appium server. |
+| **App under test** | The build of your app (an `.apk` for Android, an `.app` or `.ipa` for iOS) that the driver installs and starts. |
+
+When a test opens the app, the library sends a set of **capabilities** to the Appium server:
+which platform, which driver, which device and which app. The server starts a **session** for
+them, and every later keyword runs inside that session until the test closes the app.
+
+:::tip Where to look when something breaks
+A test that can't start usually has a setup problem: the Appium server, the driver, the device
+or the capabilities. A test that starts but fails on an element usually has a locator or timing
+problem. [Environment setup](environment_setup.mdx) covers the first kind;
+[Locators and Appium Inspector](locators_and_inspector.mdx) and [Stable tests](stable_tests.md)
+cover the second.
+:::
+
+## What makes mobile testing different
+
+If you have tested web applications with [Browser](../different_libraries/browser.md) or
+[SeleniumLibrary](../different_libraries/selenium.md), much will feel familiar: you find
+elements, act on them and check the result. Some things are different:
+
+- **You test a build, not a URL.** The app has to be built, installed and started on a device
+  before a test can run. Which build you test matters: a build made for testing has element
+  IDs for automation and no update prompts or developer screens in the way.
+- **Two platforms, two element trees.** Android and iOS describe the screen in different ways,
+  so the same button has different attributes on each. A suite that runs on both needs a plan
+  for that.
+- **Devices are slower and busier than browsers.** Screens animate in, lists render only the
+  items near the visible area, and the element tree changes under the test while it waits.
+  Most flaky mobile tests come from this.
+- **The environment is heavier.** Emulators need hardware acceleration and gigabytes of disk;
+  iOS simulators only run on macOS. Setting up CI takes more planning than for web tests.
+
+## Emulators, simulators and real devices
+
+| | Android emulator / iOS simulator | Real device |
+| --- | --- | --- |
+| **Cost** | Free, as many as your machine can run | You have to buy, store and maintain devices, or rent them from a device cloud |
+| **Setup** | Scriptable; easy to reset to a clean state | Needs USB or network setup; iOS needs signing |
+| **CI** | Android emulators run in Docker on Linux; iOS simulators need macOS machines | Needs a device lab or a cloud service |
+| **Realism** | Good for functional tests | Needed for performance, camera, biometrics, push notifications and vendor-specific behaviour |
+
+A common approach is to run most tests on emulators and simulators in CI, and a smaller set
+on real devices before a release.
+
+## How to read this section
+
+**New to mobile testing?** Read the pages in order:
+
+1. [Choosing a library](choosing_a_library.md): what to use to drive the app.
+2. [Environment setup](environment_setup.mdx): install Appium, Android Studio and Xcode, start an emulator or simulator, get a build of your app.
+3. [Your first mobile test](first_mobile_test.mdx): open the app, tap, type and check the result.
+4. [Locators and Appium Inspector](locators_and_inspector.mdx): find elements the way that keeps working.
+
+**Already have a mobile suite?** Jump to the pages about keeping it healthy:
+
+- [Suite design](suite_design.mdx): structure a suite that runs on Android and iOS and stays maintainable.
+- [Stable tests](stable_tests.md): the patterns behind most flaky mobile tests, and how to fix them.
+- [Speed and measuring](speed_and_measuring.md): find out where your suite spends its time, and measure flakiness properly.
+
+The examples in this section use **PocketNotes**, a simple note-taking app with a login screen,
+a list of notes, a note editor and a settings screen. It is a made-up app: the examples show
+the patterns, not a project you can download.

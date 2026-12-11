@@ -1,0 +1,339 @@
+---
+sidebar_label: Suite design
+title: Designing a mobile test suite
+sidebar_position: 6
+---
+
+A first test is easy. Fifty tests that run on two platforms, against several environments,
+every night, without becoming a maintenance burden, take some structure. This page describes
+one that works: how to lay out the files, layer the keywords, bring the app to a known state
+before each test, create test data, and choose the platform, environment and build.
+
+## Project layout
+
+```text
+pocketnotes-tests/
+├── robot.toml                      # how to run the suite (see below)
+├── tests/
+│   ├── login.robot
+│   ├── notes/
+│   │   ├── create_note.robot
+│   │   └── search_notes.robot
+│   └── settings.robot
+└── resources/
+    ├── common.resource             # library imports, settings, environment and platform selection
+    ├── app.resource                # opening, resetting and closing the app
+    ├── waits.resource              # your own wait and scroll keywords
+    ├── api.resource                # creating and removing test data through the backend
+    ├── login.resource              # one resource file per area of the app
+    ├── notes.resource
+    ├── environments/
+    │   ├── test.resource
+    │   └── staging.resource
+    └── locators/
+        ├── android.resource
+        └── ios.resource
+```
+
+- **`tests/`** contains only test cases, grouped by feature. Tests import one resource file and
+  read like a description of what the user does.
+- **`resources/`** contains all keywords. Each area of the app (login, notes, settings) gets
+  its own resource file, so people know where to look and where to add.
+- **`locators/`** holds one file per platform, with the same variable names in both, as
+  described in [Locators and Appium Inspector](locators_and_inspector.mdx#one-test-two-platforms).
+- **`environments/`** holds one file per backend environment: the app ID of the matching
+  build, the API address and so on.
+
+## Keyword layers
+
+Keep each keyword at one level of detail. Four layers work well:
+
+```mermaid
+flowchart TB
+    T["<b>Test case</b><br/>Create a note and find it in the list"] --> B
+    B["<b>Business keywords</b><br/>Create Note · Search For Note · Log In As"] --> U
+    U["<b>UI keywords</b><br/>Tap · Type Into · Wait For Screen · Scroll To"] --> L
+    L["<b>Library keywords</b><br/>Click Element · Input Text · Wait Until Element Is Visible"]
+```
+
+```robot title="tests/notes/create_note.robot"
+*** Settings ***
+Resource        common.resource
+Test Setup      Reset App To Note List
+
+
+*** Test Cases ***
+New Note Appears In The List
+    Create Note    Shopping list    Milk, bread, coffee
+    Note Should Be In The List    Shopping list
+```
+
+```robot title="resources/notes.resource"
+*** Settings ***
+Resource    waits.resource
+
+
+*** Keywords ***
+Create Note
+    [Arguments]    ${title}    ${body}
+    Tap    ${NOTE_LIST_ADD}
+    Wait For Screen    ${EDITOR_TITLE}
+    Type Into    ${EDITOR_TITLE}    ${title}
+    Type Into    ${EDITOR_BODY}    ${body}
+    Tap    ${EDITOR_SAVE}
+    Wait For Screen    ${NOTE_LIST}
+
+Note Should Be In The List
+    [Arguments]    ${title}
+    # Note titles are test data, not app texts, so matching on them survives translations.
+    Scroll To    xpath=//*[@text="${title}" or @label="${title}"]
+```
+
+The UI layer (`Tap`, `Type Into`, `Wait For Screen`, `Scroll To`) lives in `waits.resource`
+and wraps the library keywords. This is the one place where you decide **how** the suite waits,
+retries and scrolls. When you find a source of flakiness, you fix it there once, instead of in
+every test. [Stable tests](stable_tests.md) shows what goes into these keywords.
+
+Rules of thumb:
+
+- Tests use business keywords only. No locators, no library keywords, no `Sleep`.
+- Business keywords use UI keywords, not the library directly.
+- Only the UI layer and the app/API helpers call the library.
+
+## Bringing the app to a known state
+
+Each test should start from the same place, regardless of what the previous test did or how
+it failed. There are a few ways to get there, from slow and thorough to fast:
+
+| Approach | How | Cost |
+| --- | --- | --- |
+| **New session** | `Close Application` + `Open Application` | Slowest: a new Appium session for every test, often 10 seconds or more. Most reliable. |
+| **Restart the app** | `Terminate Application` + `Activate Application` | Fast; the session stays open. App data and login are kept. |
+| **Navigate back** | Go to the start screen through the app, or a deep link | Fastest, but depends on the app's state being sane. |
+| **Clear the data** | Reinstall the app or clear its data (the `appium:fullReset` and `appium:noReset` capabilities) | Slow; use it per suite, not per test. |
+
+A good pattern is a fast reset with a **check**, and a slow fallback when the check fails:
+
+```robot title="resources/app.resource"
+*** Keywords ***
+Reset App To Note List
+    ${landed}    Run Keyword And Return Status    Restart App And Check Note List
+    IF    not ${landed}
+        Log    Fast reset did not reach the note list; starting a new session.    WARN
+        Close Application
+        Open PocketNotes
+        Log In If Needed
+    END
+
+Restart App And Check Note List
+    Terminate Application    ${APP_ID}
+    Activate Application    ${APP_ID}
+    Expect Element    ${NOTE_LIST}    visible    timeout=10s
+```
+
+Two things make or break this pattern:
+
+- **The check must be reliable.** If the check fails while the app is actually fine, for
+  example because the screen was still animating in and the element went stale, every test pays
+  for the slow fallback. That is easy to miss, because every test still passes, only slower.
+  `Expect Element` retries on stale elements; a bare `Wait Until Element Is Visible` doesn't.
+- **Log the fallback** with a warning, as above. Then you can count how often it happens, and
+  notice when it suddenly starts happening for every test.
+
+### Don't let one suite's state leak into the next
+
+A suite that changes something lasting, such as logging in as a special user, changing the
+language or switching off a setting, must undo it in its `Suite Teardown`. Otherwise every suite
+after it starts in a state it doesn't expect, and fails in ways that look like flakiness or
+broken locators, far away from the real cause. When a whole block of unrelated tests starts
+failing on its first step, look at what the suite before them left behind.
+
+## Test data: through the backend, not the UI
+
+A test that checks searching doesn't need to create five notes through the UI first. Create
+them through the app's backend API (or database) in the setup, and keep the UI steps for the
+thing the test is about. This is faster, and a failure in the setup no longer looks like a
+failure in the feature.
+
+```robot title="resources/api.resource"
+*** Settings ***
+Library     RequestsLibrary
+
+
+*** Keywords ***
+Connect To API
+    Create Session    pocketnotes    ${API_URL}    headers=&{API_HEADERS}
+
+Create Note Via API
+    [Arguments]    ${title}    ${body}=${EMPTY}
+    VAR    &{note}    title=${title}    body=${body}
+    ${response}    POST On Session    pocketnotes    /notes    json=${note}    expected_status=201
+    RETURN    ${response.json()}[id]
+
+Delete All Notes Via API
+    DELETE On Session    pocketnotes    /notes    expected_status=204
+```
+
+```robot
+*** Test Cases ***
+Search Finds A Note By Title
+    [Setup]    Run Keywords    Delete All Notes Via API
+    ...    AND    Create Note Via API    Shopping list
+    ...    AND    Create Note Via API    Trip ideas
+    ...    AND    Reset App To Note List
+    Search For Note    Trip
+    Note Should Be In The List    Trip ideas
+    Note Should Not Be In The List    Shopping list
+```
+
+Guidelines:
+
+- **Each test creates the data it needs**, and doesn't rely on data from another test.
+- **Clean up in the setup, not only in the teardown.** A teardown doesn't run when the run is
+  killed, so start from a clean state instead of trusting the previous run.
+- **Use dedicated test users**, one per purpose, so tests that change a user's settings don't
+  affect others. When you run tests in parallel, give each worker its own users.
+- **Watch out for dates.** Data that is "today" when you create it isn't today in a test that
+  runs after midnight, or in a time zone the backend doesn't expect.
+
+See [RequestsLibrary](../different_libraries/requests.md) and
+[DatabaseLibrary](../different_libraries/database.md) for the libraries.
+
+## Platform, environment and build
+
+A mobile suite runs in several combinations: Android or iOS, against a test or staging
+backend, with this week's build or last week's. Make each one a Robot Framework variable
+with a sensible default, and select the matching files from them:
+
+```robot title="resources/common.resource"
+*** Settings ***
+Library     AppiumLibrary    timeout=10s
+Resource    environments/${ENV}.resource
+Resource    locators/${PLATFORM}.resource
+Resource    app.resource
+Resource    api.resource
+
+
+*** Variables ***
+${ENV}            test
+${PLATFORM}       android
+${APPIUM_URL}     %{APPIUM_URL=http://127.0.0.1:4723}
+```
+
+```robot title="resources/environments/test.resource"
+*** Variables ***
+${APP_ID}         com.example.pocketnotes.test
+${API_URL}        https://api.test.pocketnotes.example
+```
+
+A few lessons:
+
+- **`${ENV}` is a Robot Framework variable**, set with `-v ENV:staging`. A shell variable with
+  the same name (`ENV=staging robot ...`) is ignored, and the suite silently runs against the
+  default. Read values that really come from the shell with `%{NAME=default}`, as with
+  `APPIUM_URL` above.
+- **The environment and the build must match.** Builds for different backends usually have
+  different app IDs. Start the app by the ID from the environment file, so a mismatched build
+  fails straight away with "app not installed" instead of testing the wrong backend.
+- **Keep secrets out of the repository.** Read passwords and tokens from environment variables
+  (`%{PN_TEST_PASSWORD}`) that your CI or a secrets manager fills in. If you keep them in a
+  local config file for convenience, make sure git ignores that file.
+- **Make machine-specific settings overridable.** Appium address, device name and similar
+  settings get a default that works locally, and can be changed per machine without editing
+  files.
+
+## Running the suite: `robot.toml`
+
+Once a suite has a Python path, default variables and an output folder, the `robot` command
+line gets long, and everybody types it slightly differently. [RobotCode](https://robotcode.io)
+reads these settings from a `robot.toml` file in the project:
+
+```toml title="robot.toml"
+output-dir = "results"
+python-path = ["resources"]
+
+[variables]
+ENV = "test"
+PLATFORM = "android"
+
+[profiles.ios.extend-variables]
+PLATFORM = "ios"
+
+[profiles.staging.extend-variables]
+ENV = "staging"
+```
+
+```bash
+robotcode robot tests                         # Android, test environment
+robotcode -p ios robot tests                  # iOS
+robotcode -p ios -p staging robot tests       # iOS against staging
+robotcode robot -i smoke tests                # normal robot options still work
+```
+
+The `python-path` setting lets tests import `common.resource` without a relative path. If
+someone runs plain `robot` without it, they get `Resource file 'common.resource' does not
+exist`. Either everyone uses `robotcode`, or you document the `--pythonpath resources` option.
+
+## Tags and test selection
+
+- Tag a small, fast set of important tests as `smoke`, and run it on every new build.
+- Tests that need something extra (a special user, a backend feature flag, a real device)
+  get their own tag, and are left out of the default run with `-e`. A test that can't pass in
+  the normal setup shouldn't turn the normal run red.
+- Rerunning failed tests once (see [Re-Execute failed tests](../flaky_tests.md)) helps against
+  lost device connections. Don't let it hide real flakiness: see
+  [Speed and measuring](speed_and_measuring.md) for how to keep an eye on it.
+
+## Running on several devices at once
+
+[Pabot](../parallel.mdx) can run suites in parallel, with one device per worker. Each worker needs
+its own device and its own driver ports:
+
+- **Android:** a different `appium:udid` and `appium:systemPort` per worker.
+- **iOS:** a different `appium:udid` and `appium:wdaLocalPort` per worker.
+
+Pabot's value sets hand out devices to workers, so no two workers use the same one:
+
+```ini title="devices.dat"
+[emulator-1]
+udid=emulator-5554
+system_port=8201
+
+[emulator-2]
+udid=emulator-5556
+system_port=8202
+```
+
+```robot
+*** Settings ***
+Library    pabot.PabotLib
+
+
+*** Keywords ***
+Open PocketNotes On A Free Device
+    Acquire Value Set
+    ${udid}    Get Value From Set    udid
+    ${port}    Get Value From Set    system_port
+    Open Application    ${APPIUM_URL}
+    ...    platformName=Android    automationName=UiAutomator2
+    ...    udid=${udid}    systemPort=${port}    appPackage=${APP_ID}
+    ...    appActivity=.MainActivity
+```
+
+```bash
+pabot --pabotlib --resourcefile devices.dat --processes 2 tests
+```
+
+Call `Release Value Set` in the `Suite Teardown`, and remember that parallel tests also need
+**separate test data**: two workers that log in as the same user and delete each other's notes
+produce failures that no wait can fix.
+
+## Keeping the suite in step with the app
+
+- **Tag the test repository with the app version it was last verified against**, for example
+  `v2.4.0`. When a bug report comes in for an older version, you can see what the tests looked
+  like then. A tag per verified release is enough; you don't need a branch per version.
+- **Format and lint the suite** with [Robocop](https://robocop.readthedocs.io), so everybody's
+  keywords look the same and reviews focus on content.
+- **Review new tests against a checklist.** The ones on the [locators](locators_and_inspector.mdx#checklist-for-a-new-locator)
+  and [stable tests](stable_tests.md) pages catch most problems before they reach the nightly run.

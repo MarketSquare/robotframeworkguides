@@ -7,7 +7,11 @@ title: Appium Library
 
 [AppiumLibrary](https://github.com/serhatbolsu/robotframework-appiumlibrary) is an appium testing library for [Robot Framework](https://robotframework.org/). Library can be downloaded from [PyPI](https://pypi.org/project/robotframework-appiumlibrary/).  
 It uses Appium to communicate with Android and iOS applications similar to how Selenium WebDriver talks to a web browser.  
-It supports Python 3.7+ (since Appium Python Client doesn't support Python 2.7 anymore)
+Version 3.2.1 supports Python 3.9 to 3.13.
+
+:::tip Mobile Testing guide
+For setting up Appium, emulators and simulators, finding good locators, and keeping a mobile suite stable and fast, see the [Mobile Testing](../mobile_testing/overview.mdx) section.
+:::
 
 ### Tutorial Videos about RF and Appium
 
@@ -27,7 +31,7 @@ Install with pip:
 
 ## Device Setup
 
-After installing the library, you still need to set up a simulator/emulator or real device to use in tests. iOS and Android have separate paths to follow, and those steps are better explained in [Appium Driver Setup Guide](https://appium.io/docs/en/2.1/quickstart/uiauto2-driver/). Please follow the Driver-Specific Setup according to platform.
+After installing the library, you still need the Appium server, a driver for your platform, and a simulator/emulator or real device to use in tests. iOS and Android have separate paths to follow: see [Environment setup](../mobile_testing/environment_setup.mdx) in the Mobile Testing section, or the [Appium driver quickstart](https://appium.io/docs/en/latest/quickstart/uiauto2-driver/).
 
 ## Example
 
@@ -52,7 +56,7 @@ Should send keys to search box and then check the value
 
 *** Keywords ***
 Open Test Application
-  Open Application  http://127.0.0.1:4723/wd/hub  automationName=${ANDROID_AUTOMATION_NAME}
+  Open Application  http://127.0.0.1:4723  automationName=${ANDROID_AUTOMATION_NAME}
   ...  platformName=${ANDROID_PLATFORM_NAME}  platformVersion=${ANDROID_PLATFORM_VERSION}
   ...  app=${ANDROID_APP}  appPackage=io.appium.android.apis  appActivity=.app.SearchInvoke
 

@@ -1,0 +1,212 @@
+---
+sidebar_label: Your first mobile test
+title: Your first mobile test with AppiumLibrary
+sidebar_position: 4
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+This page walks through a complete first test with
+[AppiumLibrary](../different_libraries/appium.md): open the app, log in, create a note and check
+that it shows up. It assumes you have finished [Environment setup](environment_setup.mdx): the
+Appium server is running and an emulator or simulator is available.
+
+## Install the library
+
+```bash
+pip install robotframework-appiumlibrary
+```
+
+This installs AppiumLibrary together with the Appium Python client it uses. The
+[keyword documentation](https://serhatbolsu.github.io/robotframework-appiumlibrary/AppiumLibrary.html)
+lists every keyword; this page uses only a handful.
+
+## The test
+
+The test below logs in to PocketNotes, creates a note and checks that the note is in the list.
+Save it as `first_test.robot`:
+
+<Tabs groupId="platform">
+<TabItem value="android" label="Android">
+
+```robot
+*** Settings ***
+Library             AppiumLibrary    timeout=10s
+Test Setup          Open PocketNotes
+Test Teardown       Close Application
+
+
+*** Variables ***
+${APPIUM_URL}       http://127.0.0.1:4723
+${APP}              ${CURDIR}/apps/pocketnotes.apk
+
+
+*** Test Cases ***
+Create A Note
+    Wait Until Element Is Visible    id=com.example.pocketnotes:id/login_username
+    Input Text      id=com.example.pocketnotes:id/login_username    demo
+    Input Text      id=com.example.pocketnotes:id/login_password    demo-password
+    Click Element   id=com.example.pocketnotes:id/login_submit
+
+    Wait Until Element Is Visible    id=com.example.pocketnotes:id/note_list_add
+    Click Element   id=com.example.pocketnotes:id/note_list_add
+
+    Wait Until Element Is Visible    id=com.example.pocketnotes:id/editor_title
+    Input Text      id=com.example.pocketnotes:id/editor_title    Shopping list
+    Input Text      id=com.example.pocketnotes:id/editor_body     Milk, bread, coffee
+    Click Element   id=com.example.pocketnotes:id/editor_save
+
+    Wait Until Page Contains    Shopping list
+
+
+*** Keywords ***
+Open PocketNotes
+    Open Application    ${APPIUM_URL}
+    ...    platformName=Android
+    ...    automationName=UiAutomator2
+    ...    deviceName=Android Emulator
+    ...    app=${APP}
+```
+
+</TabItem>
+<TabItem value="ios" label="iOS">
+
+```robot
+*** Settings ***
+Library             AppiumLibrary    timeout=10s
+Test Setup          Open PocketNotes
+Test Teardown       Close Application
+
+
+*** Variables ***
+${APPIUM_URL}       http://127.0.0.1:4723
+${APP}              ${CURDIR}/apps/PocketNotes.app
+
+
+*** Test Cases ***
+Create A Note
+    Wait Until Element Is Visible    accessibility_id=login-username
+    Input Text      accessibility_id=login-username    demo
+    Input Text      accessibility_id=login-password    demo-password
+    Click Element   accessibility_id=login-submit
+
+    Wait Until Element Is Visible    accessibility_id=note-list-add
+    Click Element   accessibility_id=note-list-add
+
+    Wait Until Element Is Visible    accessibility_id=editor-title
+    Input Text      accessibility_id=editor-title    Shopping list
+    Input Text      accessibility_id=editor-body     Milk, bread, coffee
+    Click Element   accessibility_id=editor-save
+
+    Wait Until Page Contains    Shopping list
+
+
+*** Keywords ***
+Open PocketNotes
+    Open Application    ${APPIUM_URL}
+    ...    platformName=iOS
+    ...    automationName=XCUITest
+    ...    deviceName=iPhone 17
+    ...    app=${APP}
+```
+
+</TabItem>
+</Tabs>
+
+Run it like any other suite:
+
+```bash
+robot first_test.robot
+```
+
+The first run takes longer than later ones: Appium installs the app, and on iOS it also
+builds WebDriverAgent. When the test finishes, open `log.html` as usual.
+
+## What the test does
+
+### Importing the library
+
+```robot
+Library    AppiumLibrary    timeout=10s
+```
+
+`timeout` is the default for every `Wait Until ...` keyword. Other keywords, such as
+`Click Element` and `Input Text`, **don't wait**: they look for the element once and fail if it
+isn't there yet. That is why the test waits for a screen before it acts on it.
+
+The library also takes a screenshot automatically when a keyword fails (the
+`run_on_failure` argument, `Capture Page Screenshot` by default). The screenshot is embedded in
+`log.html`, next to the failure, and is usually the quickest way to see what went wrong.
+
+### Opening the app
+
+```robot
+Open Application    ${APPIUM_URL}
+...    platformName=Android
+...    automationName=UiAutomator2
+...    deviceName=Android Emulator
+...    app=${APP}
+```
+
+`Open Application` starts a session on the Appium server. The first argument is the server
+address; every named argument after it is a **capability**, as described in
+[Environment setup](environment_setup.mdx#4-capabilities). The Appium Python client adds the
+`appium:` prefix to Appium-specific names for you, so `automationName=...` is enough.
+
+Opening the app in `Test Setup` and closing it in `Test Teardown` gives every test a fresh
+app. That is the simplest setup, and slow: starting a session takes several seconds. Once you
+have more than a few tests, see [Suite design](suite_design.mdx) for faster ways to bring the
+app back to a known state.
+
+### Finding elements
+
+```robot
+Input Text    id=com.example.pocketnotes:id/login_username    demo
+```
+
+The first argument of most keywords is a **locator**: the strategy (`id`, `accessibility_id`,
+`xpath`, ...) and its value. The locator values differ per platform, because Android and iOS
+describe elements differently: this Android build uses resource IDs, the iOS build uses
+accessibility identifiers. [Locators and Appium Inspector](locators_and_inspector.mdx) explains
+the strategies, how to find the right values with the Inspector, and how to keep one test for
+both platforms.
+
+### Waiting and checking
+
+| Keyword | Use it to |
+| --- | --- |
+| `Wait Until Element Is Visible` | Wait until an element is on screen before acting on it. |
+| `Wait Until Page Contains` | Wait until a text appears anywhere on screen. |
+| `Wait Until Page Does Not Contain Element` | Wait until something is gone, such as a loading spinner or a dialog. |
+| `Element Text Should Be` | Check the text of one element. |
+| `Expect Element` | Check that an element is `visible`, `not visible`, `enabled` or `disabled`, retrying until a timeout. |
+
+Avoid `Sleep`. A fixed pause is too short on a slow day and wastes time on a fast one. Wait for
+the thing you need instead. [Stable tests](stable_tests.md) goes deeper into waiting.
+
+### Closing the app
+
+`Close Application` ends the Appium session. Always close it in a teardown, so a failing test
+doesn't leave a session open on the server. `Close All Applications` closes every session the
+suite opened, which is handy in a `Suite Teardown`.
+
+## Other common keywords
+
+| Keyword | What it does |
+| --- | --- |
+| `Clear Text` | Empties a text field. Use it before `Input Text` when the field may already contain text. |
+| `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. |
+| `Get Text` | Returns the text of an element, for checks of your own. |
+| `Swipe` / `Scroll Down` | Swipe between two points, or scroll until an element is found. |
+| `Go Back` | The Android back button. |
+| `Capture Page Screenshot` | Adds a screenshot to the log, for example at the end of a test. |
+| `Log Source` | Logs the current element tree. Useful when a locator doesn't match and you want to see what the screen contains. |
+| `Background Application` / `Activate Application` | Sends the app to the background and brings it back. |
+
+## Next steps
+
+- Hard-coded locators in every test get out of hand quickly. [Locators and Appium Inspector](locators_and_inspector.mdx)
+  shows how to find stable locators and keep them in one place.
+- [Suite design](suite_design.mdx) shows how to grow this single test into a suite that runs
+  on Android and iOS.
