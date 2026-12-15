@@ -139,15 +139,25 @@ Agree with the developers on a convention, write it down, and stick to it. For e
 ### Bare resource IDs on Android
 
 React Native and Flutter put the test ID into `resource-id` without the package prefix. The
-`id` strategy is meant for full IDs such as `com.example.pocketnotes:id/editor_save` and can add
-the app's package to a bare value, which then no longer matches. Try `id=editor-save` in the
-Inspector first; if it finds nothing, match the attribute directly:
+UiAutomator2 driver, however, puts the app's package in front of every `id` that doesn't have
+one: `id=editor-save` becomes `com.example.pocketnotes:id/editor-save`, which doesn't exist in
+such an app. The test then reports that the element is missing, while the Inspector shows it.
+
+Turn that off when you open the app, and `id` matches the test ID as it is:
+
+```robot
+Open Application    ${APPIUM_URL}
+...    platformName=Android    automationName=UiAutomator2    app=${APP}
+...    settings[disableIdLocatorAutocompletion]=${True}
+```
+
+Full IDs such as `com.example.pocketnotes:id/editor_save` keep working, so you can use this in an
+app that has both. If you can't change the capabilities, match the attribute with XPath instead.
+That works everywhere, but is slower:
 
 ```robot
 ${EDITOR_SAVE}    xpath=//*[@resource-id="editor-save"]
 ```
-
-That is fine: it matches one attribute exactly, with no dependency on the tree's structure.
 
 ## Writing good XPath
 
@@ -201,8 +211,8 @@ xpath=//*[@resource-id="note-list"]//*[@text="Shopping list"]
 
 **Know that XPath is slow**, particularly on iOS, where Appium has to build the whole element
 tree for every XPath query. On a busy screen one lookup can take seconds. A test ID or native
-query is usually much faster. [Speed and measuring](speed_and_measuring.md) shows how to find
-the locators that cost the most time.
+query is usually much faster. [Speed and measuring](speed_and_measuring.md#finding-elements)
+explains why, and how to see it in your own suite.
 
 ### Native queries
 
@@ -249,17 +259,24 @@ resources/
 ├── locators/
 │   ├── android.resource
 │   └── ios.resource
-└── notes.resource
+└── login.resource
 ```
 
 ```robot title="resources/locators/android.resource"
 *** Variables ***
-${LOGIN_USERNAME}      xpath=//*[@resource-id="login-username"]
-${LOGIN_PASSWORD}      xpath=//*[@resource-id="login-password"]
-${LOGIN_SUBMIT}        xpath=//*[@resource-id="login-submit"]
-${NOTE_LIST}           xpath=//*[@resource-id="note-list"]
-${NOTE_LIST_ADD}       xpath=//*[@resource-id="note-list-add"]
+${LOGIN_USERNAME}      id=login-username
+${LOGIN_PASSWORD}      id=login-password
+${LOGIN_SUBMIT}        id=login-submit
+${NOTE_LIST}           id=note-list
+${NOTE_LIST_ADD}       id=note-list-add
+${NOTE_SEARCH}         id=note-search
+${EDITOR_TITLE}        id=editor-title
+${EDITOR_BODY}         id=editor-body
+${EDITOR_SAVE}         id=editor-save
 ```
+
+These are bare test IDs, so they need the setting from
+[Bare resource IDs on Android](#bare-resource-ids-on-android).
 
 ```robot title="resources/locators/ios.resource"
 *** Variables ***
@@ -268,11 +285,15 @@ ${LOGIN_PASSWORD}      accessibility_id=login-password
 ${LOGIN_SUBMIT}        accessibility_id=login-submit
 ${NOTE_LIST}           accessibility_id=note-list
 ${NOTE_LIST_ADD}       accessibility_id=note-list-add
+${NOTE_SEARCH}         accessibility_id=note-search
+${EDITOR_TITLE}        accessibility_id=editor-title
+${EDITOR_BODY}         accessibility_id=editor-body
+${EDITOR_SAVE}         accessibility_id=editor-save
 ```
 
 Pick the file with a variable that you set on the command line:
 
-```robot title="resources/notes.resource"
+```robot title="resources/login.resource"
 *** Settings ***
 Library     AppiumLibrary    timeout=10s
 Resource    locators/${PLATFORM}.resource

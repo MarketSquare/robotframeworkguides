@@ -15,7 +15,7 @@ control. At the end you will have:
 - a build of your app that is suitable for testing,
 - the Appium Inspector, to look inside your app's screens.
 
-:::info Versions used on this page
+:::info[Versions used on this page]
 Checked in December 2026 with **Appium 4.0** (released November 2026), UiAutomator2 driver
 10.x, XCUITest driver 13.x and AppiumLibrary 3.2.1. Commands change between major versions;
 when something doesn't match, check the [Appium documentation](https://appium.io/docs/en/latest/).
@@ -26,10 +26,14 @@ when something doesn't match, check the [Appium documentation](https://appium.io
 | Platform | Test machine can be | Needs |
 | --- | --- | --- |
 | **Android** | Linux, macOS or Windows | Java (JDK 17 or newer), Android SDK, an emulator or a device with USB debugging |
-| **iOS** | **macOS only** | Xcode with its command line tools, a simulator or a device |
+| **iOS simulator** | **macOS only** | Xcode with its command line tools |
+| **iOS device** | macOS, or with limitations Linux or Windows | A signed WebDriverAgent (see [below](#webdriveragent)); on macOS also Xcode |
 
-iOS testing needs a Mac, because Xcode and the iOS simulators only run on macOS. That also
-applies to CI: iOS tests run on macOS machines.
+For iOS you need a Mac somewhere, because Xcode and the simulators only run on macOS, and so does
+building WebDriverAgent. That also applies to CI: tests on simulators run on macOS machines. Only
+real devices with iOS 18 or newer can be driven from Linux or Windows as well, with a
+WebDriverAgent that was built and installed beforehand. The driver documentation lists the
+[limitations](https://appium.github.io/appium-xcuitest-driver/latest/guides/non-macos-hosts/).
 
 ## 1. Install the Appium server
 
@@ -78,13 +82,13 @@ appium
 By default it listens on `http://127.0.0.1:4723`. Leave it running in its own terminal while
 you run tests.
 
-:::caution No more `/wd/hub`
+:::caution[No more `/wd/hub`]
 Older examples connect to `http://127.0.0.1:4723/wd/hub`. Since Appium 2 the server's base path
 is `/`, so the address is just `http://127.0.0.1:4723`. A `404` when opening a session usually
 means the URL still has `/wd/hub` at the end.
 :::
 
-:::note AppiumLibrary and Appium 4
+:::note[AppiumLibrary and Appium 4]
 AppiumLibrary 3.2.1 was released before Appium 4. Its common keywords use standard WebDriver
 commands, which Appium 4 supports. If you run into an incompatibility, you can stay on
 Appium 3 (`npm install -g appium@3`) with driver versions that support it, until the library
@@ -177,7 +181,19 @@ Real iPhones need extra work, because everything installed on them must be **sig
 - a signing certificate and provisioning profile that cover the device,
 - **Developer Mode** turned on on the iPhone (Settings → Privacy & Security),
 - WebDriverAgent signed with your team. You pass your team ID with the `appium:xcodeOrgId`
-  and `appium:xcodeSigningId` capabilities, or sign it once in Xcode.
+  and `appium:xcodeSigningId` capabilities, or sign it once in Xcode. If your team can't sign
+  the default bundle ID, choose your own with `appium:updatedWDABundleId`.
+
+On iOS 18 and newer, also run a **tunnel** between the computer and the device. The driver
+recommends it: without a tunnel it falls back to older Apple services, which support fewer
+features and are expected to disappear. Start it before the tests and leave it running:
+
+```bash
+sudo appium driver run xcuitest tunnel-creation
+```
+
+See [Remote XPC Tunnels](https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/)
+for what works without one.
 
 The [XCUITest driver documentation](https://appium.github.io/appium-xcuitest-driver/latest/preparation/real-device-config/)
 describes the options step by step. Plan for this to take a while the first time.

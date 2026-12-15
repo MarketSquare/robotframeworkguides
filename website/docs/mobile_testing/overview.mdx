@@ -47,7 +47,7 @@ When a test opens the app, the library sends a set of **capabilities** to the Ap
 which platform, which driver, which device and which app. The server starts a **session** for
 them, and every later keyword runs inside that session until the test closes the app.
 
-:::tip Where to look when something breaks
+:::tip[Where to look when something breaks]
 A test that can't start usually has a setup problem: the Appium server, the driver, the device
 or the capabilities. A test that starts but fails on an element usually has a locator or timing
 problem. [Environment setup](environment_setup.mdx) covers the first kind;

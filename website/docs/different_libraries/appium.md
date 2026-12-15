@@ -9,7 +9,7 @@ title: Appium Library
 It uses Appium to communicate with Android and iOS applications similar to how Selenium WebDriver talks to a web browser.  
 Version 3.2.1 supports Python 3.9 to 3.13.
 
-:::tip Mobile Testing guide
+:::tip[Mobile Testing guide]
 For setting up Appium, emulators and simulators, finding good locators, and keeping a mobile suite stable and fast, see the [Mobile Testing](../mobile_testing/overview.mdx) section.
 :::
 

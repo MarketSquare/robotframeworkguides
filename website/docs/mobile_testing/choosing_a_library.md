@@ -7,7 +7,7 @@ sidebar_position: 2
 Robot Framework needs a library to drive a mobile app. This page compares the options, so you
 can pick one that fits your team, and explains what each choice means for how you write tests.
 
-:::caution Check the versions
+:::caution[Check the versions]
 The findings on this page were **checked in December 2026** against the versions named in each
 section. Mobile tooling moves fast, and the younger libraries here change from month to month.
 Check the release notes before you decide.
@@ -98,7 +98,7 @@ third-party wrapper. There are two routes:
   Your tests import them with `Library    Remote    http://127.0.0.1:8270`. You keep
   Mobilewright's waiting, at the cost of running and maintaining a small Node.js service.
 
-:::note Check the licence
+:::note[Check the licence]
 `mobilecli` is released under the FSL-1.1-Apache-2.0 licence, which has some restrictions for
 the first two years after each release, while Mobilewright itself is Apache 2.0. Check that
 the licence works for your organisation before you build on it.

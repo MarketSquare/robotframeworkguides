@@ -27,6 +27,7 @@ pocketnotes-tests/
     ├── api.resource                # creating and removing test data through the backend
     ├── login.resource              # one resource file per area of the app
     ├── notes.resource
+    ├── parallel.resource           # only for running on several devices at once
     ├── environments/
     │   ├── test.resource
     │   └── staging.resource
@@ -58,8 +59,10 @@ flowchart TB
 
 ```robot title="tests/notes/create_note.robot"
 *** Settings ***
-Resource        common.resource
-Test Setup      Reset App To Note List
+Resource          common.resource
+Suite Setup       Run Keywords    Open PocketNotes    AND    Log In If Needed
+Suite Teardown    Close Application
+Test Setup        Reset App To Note List
 
 
 *** Test Cases ***
@@ -77,19 +80,30 @@ Resource    waits.resource
 Create Note
     [Arguments]    ${title}    ${body}
     Tap    ${NOTE_LIST_ADD}
-    Wait For Screen    ${EDITOR_TITLE}
     Type Into    ${EDITOR_TITLE}    ${title}
     Type Into    ${EDITOR_BODY}    ${body}
     Tap    ${EDITOR_SAVE}
     Wait For Screen    ${NOTE_LIST}
 
+Search For Note
+    [Arguments]    ${text}
+    Type Into    ${NOTE_SEARCH}    ${text}
+
 Note Should Be In The List
     [Arguments]    ${title}
     # Note titles are test data, not app texts, so matching on them survives translations.
     Scroll To    xpath=//*[@text="${title}" or @label="${title}"]
+
+Note Should Not Be In The List
+    [Arguments]    ${title}
+    Wait Until Gone    xpath=//*[@text="${title}" or @label="${title}"]
 ```
 
-The UI layer (`Tap`, `Type Into`, `Wait For Screen`, `Scroll To`) lives in `waits.resource`
+`Note Should Not Be In The List` only looks at the rows that exist at that moment, so use it on a
+short list, such as search results. In a long list, the note may simply be further down; see
+[What exists before you scroll](stable_tests.md#what-exists-before-you-scroll).
+
+The UI layer (`Tap`, `Type Into`, `Wait For Screen`, `Wait Until Gone`, `Scroll To`) lives in `waits.resource`
 and wraps the library keywords. This is the one place where you decide **how** the suite waits,
 retries and scrolls. When you find a source of flakiness, you fix it there once, instead of in
 every test. [Stable tests](stable_tests.md) shows what goes into these keywords.
@@ -115,7 +129,21 @@ it failed. There are a few ways to get there, from slow and thorough to fast:
 A good pattern is a fast reset with a **check**, and a slow fallback when the check fails:
 
 ```robot title="resources/app.resource"
+*** Settings ***
+Resource    login.resource
+Resource    waits.resource
+
+
 *** Keywords ***
+Open PocketNotes
+    IF    '${PLATFORM}' == 'android'
+        Open Application    ${APPIUM_URL}    platformName=Android    automationName=UiAutomator2
+        ...    appPackage=${APP_ID}    settings[disableIdLocatorAutocompletion]=${True}    &{DEVICE}
+    ELSE
+        Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
+        ...    bundleId=${APP_ID}    noReset=${True}    &{DEVICE}
+    END
+
 Reset App To Note List
     ${landed}    Run Keyword And Return Status    Restart App And Check Note List
     IF    not ${landed}
@@ -130,6 +158,40 @@ Restart App And Check Note List
     Activate Application    ${APP_ID}
     Expect Element    ${NOTE_LIST}    visible    timeout=10s
 ```
+
+```robot title="resources/login.resource"
+*** Settings ***
+Resource    waits.resource
+
+
+*** Keywords ***
+Log In As
+    [Arguments]    ${username}    ${password}
+    Type Into    ${LOGIN_USERNAME}    ${username}
+    Type Into    ${LOGIN_PASSWORD}    ${password}
+    Tap    ${LOGIN_SUBMIT}
+    Wait For Screen    ${NOTE_LIST}
+
+Log In If Needed
+    [Documentation]    A new session can clear the app's data, so the app starts on the login
+    ...    screen or on the note list. Waits for whichever of the two appears.
+    FOR    ${attempt}    IN RANGE    20
+        ${logged_in}    Is Visible Now    ${NOTE_LIST}
+        IF    ${logged_in}    RETURN
+        ${logged_out}    Is Visible Now    ${LOGIN_USERNAME}
+        IF    ${logged_out}    BREAK
+    END
+    Log In As    ${USERNAME}    ${PASSWORD}
+```
+
+This opens an app that is already installed, as described in
+[Installing the build](environment_setup.mdx#installing-the-build). On iOS that needs
+`noReset=${True}`: without it, the driver resets the app before the session, which on a real
+device means that it is uninstalled.
+
+`&{DEVICE}` holds the capabilities that select a device. It comes from `common.resource`, shown
+[below](#platform-environment-and-build), and is what changes when you
+[run on several devices](#running-on-several-devices-at-once).
 
 Two things make or break this pattern:
 
@@ -174,7 +236,13 @@ Delete All Notes Via API
     DELETE On Session    pocketnotes    /notes    expected_status=204
 ```
 
-```robot
+```robot title="tests/notes/search_notes.robot"
+*** Settings ***
+Resource          common.resource
+Suite Setup       Run Keywords    Connect To API    AND    Open PocketNotes    AND    Log In If Needed
+Suite Teardown    Close Application
+
+
 *** Test Cases ***
 Search Finds A Note By Title
     [Setup]    Run Keywords    Delete All Notes Via API
@@ -212,19 +280,27 @@ Resource    environments/${ENV}.resource
 Resource    locators/${PLATFORM}.resource
 Resource    app.resource
 Resource    api.resource
+Resource    login.resource
+Resource    notes.resource
 
 
 *** Variables ***
 ${ENV}            test
 ${PLATFORM}       android
 ${APPIUM_URL}     %{APPIUM_URL=http://127.0.0.1:4723}
+&{DEVICE}         deviceName=%{DEVICE_NAME=Android Emulator}
 ```
 
 ```robot title="resources/environments/test.resource"
 *** Variables ***
 ${APP_ID}         com.example.pocketnotes.test
 ${API_URL}        https://api.test.pocketnotes.example
+&{API_HEADERS}    Authorization=Bearer %{PN_TEST_TOKEN}
+${USERNAME}       demo
+${PASSWORD}       %{PN_TEST_PASSWORD}
 ```
+
+On iOS, set `DEVICE_NAME` to the simulator you want, for example `iPhone 17`.
 
 A few lessons:
 
@@ -290,7 +366,8 @@ exist`. Either everyone uses `robotcode`, or you document the `--pythonpath reso
 its own device and its own driver ports:
 
 - **Android:** a different `appium:udid` and `appium:systemPort` per worker.
-- **iOS:** a different `appium:udid` and `appium:wdaLocalPort` per worker.
+- **iOS:** a different `appium:udid`, `appium:wdaLocalPort` and `appium:derivedDataPath` per worker.
+  The last one keeps the workers from overwriting each other's WebDriverAgent build.
 
 Pabot's value sets hand out devices to workers, so no two workers use the same one:
 
@@ -304,9 +381,10 @@ udid=emulator-5556
 system_port=8202
 ```
 
-```robot
+```robot title="resources/parallel.resource"
 *** Settings ***
-Library    pabot.PabotLib
+Library     pabot.PabotLib
+Resource    app.resource
 
 
 *** Keywords ***
@@ -314,18 +392,24 @@ Open PocketNotes On A Free Device
     Acquire Value Set
     ${udid}    Get Value From Set    udid
     ${port}    Get Value From Set    system_port
-    Open Application    ${APPIUM_URL}
-    ...    platformName=Android    automationName=UiAutomator2
-    ...    udid=${udid}    systemPort=${port}    appPackage=${APP_ID}
-    ...    appActivity=.MainActivity
+    VAR    &{DEVICE}    udid=${udid}    systemPort=${{int($port)}}    scope=SUITE
+    Open PocketNotes
+
+Close PocketNotes And Release The Device
+    Close Application
+    Release Value Set
 ```
+
+Use these two keywords in the `Suite Setup` and `Suite Teardown`, **not per test**: a worker can
+hold only one value set, and a second `Acquire Value Set` fails. Because the device is stored in
+`&{DEVICE}`, the fallback in `Reset App To Note List` opens its new session on the same device,
+without reserving one again.
 
 ```bash
 pabot --pabotlib --resourcefile devices.dat --processes 2 tests
 ```
 
-Call `Release Value Set` in the `Suite Teardown`, and remember that parallel tests also need
-**separate test data**: two workers that log in as the same user and delete each other's notes
+Parallel tests also need **separate test data**: two workers that log in as the same user and delete each other's notes
 produce failures that no wait can fix.
 
 ## Keeping the suite in step with the app

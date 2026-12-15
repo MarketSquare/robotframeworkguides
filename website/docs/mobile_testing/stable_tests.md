@@ -73,12 +73,21 @@ Three details matter:
   multiple of it.
 - It **logs** every retry, so you can see in the log how often the screen redrew under a wait.
 
-The same applies to waiting for something to **disappear**, such as a dialog closing: things
-disappear because a screen is animating away, which is exactly when elements go stale. Make a
-stale-tolerant version of each wait you use, rather than swapping a "gone" wait for a "visible"
-wait just to get the retry.
+Waiting for something to **disappear**, such as a dialog closing, is different. `Wait Until Page
+Does Not Contain Element` only checks whether the element can be found, and doesn't use it, so
+there is nothing to go stale:
 
-:::tip A built-in alternative
+```robot
+Wait Until Gone
+    [Arguments]    ${locator}    ${timeout}=10s
+    Wait Until Page Does Not Contain Element    ${locator}    timeout=${timeout}
+```
+
+On iOS, an element that is no longer visible can stay in the element tree. This wait then times out.
+For such an element, use `Expect Element    ${locator}    not visible` instead. Don't use that one
+everywhere: it fails when the element is gone completely.
+
+:::tip[A built-in alternative]
 `Expect Element` (AppiumLibrary 3.x) checks a state (`visible`, `not visible`, `enabled`,
 `disabled`) and retries on **any** error until its timeout, stale elements included:
 `Expect Element    ${NOTE_LIST}    visible    timeout=10s`. It doesn't distinguish stale from
@@ -121,27 +130,39 @@ class StableWaits:
 
 ## Pattern 2: holding element handles across a redraw
 
-**Symptom.** A loop over a list of elements fails halfway with a stale element error, or a
-count is wrong.
+**Symptom.** A loop over a list of elements fails halfway with a stale element error.
 
-**Cause.** `Get Webelements` returns live references to elements. The next redraw, for example
-because the list updated or scrolled, invalidates all of them. Storing them in a variable and
-using them later is asking for stale errors.
+**Cause.** `Get Webelements` returns references to the elements that exist at that moment. The
+next redraw, for example because the list updated or the app opened another screen, invalidates
+all of them.
 
 ```robot
-# Wrong: keeps references to every note, just to count them
+# Wrong: the first tap changes the screen, so the next reference is stale
 ${notes}    Get Webelements    ${NOTE_ITEMS}
-${count}    Get Length    ${notes}
+FOR    ${note}    IN    @{notes}
+    Click Element    ${note}
+    Go Back
+END
 
-# Right: counted by the server, no references kept
-${count}    Get Matching Xpath Count    //*[starts-with(@resource-id, "note-item-")]
+# Right: each note is looked up by its own test ID, right before it is used
+FOR    ${note_id}    IN    @{NOTE_IDS}
+    Tap    id=note-item-${note_id}
+    Go Back
+END
 ```
 
-If you need data from each item, look each one up again by its test ID when you need it,
-instead of holding the whole list. That is a few more round trips, and no stale window.
+The test knows the IDs because it created the notes itself, for example
+[through the backend](suite_design.mdx#test-data-through-the-backend-not-the-ui).
 
 **The rule:** treat an element reference as expired as soon as the test interacts with the
 app again. Look elements up when you use them, and don't keep references in variables.
+
+:::caution[Counting elements counts what is on screen]
+Counting doesn't go stale, but it can still give a wrong answer. Most mobile lists only contain
+the rows near the visible part (see [What exists before you scroll](#what-exists-before-you-scroll)),
+so `Get Matching Xpath Count` returns fewer notes than there are, and a different number on a
+phone than on a tablet. Check for one specific note, or check the total through the backend.
+:::
 
 ## Pattern 3: turning a stale element into a wrong answer
 
@@ -188,7 +209,8 @@ Is Visible Now
 
 `loglevel=NONE` stops `Expect Element` from writing the whole element tree to the log every
 time the answer is "no", and the short timeout keeps the probe quick. A probe for an element
-that isn't there is still not free; [Speed and measuring](speed_and_measuring.md) explains why.
+that isn't there is still not free: [Speed and measuring](speed_and_measuring.md#checks-that-answer-no)
+shows what it costs and how to make it cheaper.
 
 **The rule:** every `EXCEPT` around a check names the errors it handles. A catch-all branch
 turns errors you didn't expect into answers you didn't mean.
@@ -240,10 +262,24 @@ Scroll To
     FOR    ${swipe}    IN RANGE    ${max_swipes}
         ${visible}    Is Visible Now    ${locator}
         IF    ${visible}    RETURN
-        Swipe By Percent    50    75    50    35    duration=500ms
+        Swipe Up
     END
-    Fail    Element '${locator}' not found after ${max_swipes} swipes.
+    ${visible}    Is Visible Now    ${locator}
+    IF    not ${visible}    Fail    Element '${locator}' not found after ${max_swipes} swipes.
+
+Swipe Up
+    [Documentation]    Swipes from 75% to 35% of the screen height.
+    ${width}     Get Window Width
+    ${height}    Get Window Height
+    Swipe    start_x=${width // 2}    start_y=${height * 75 // 100}
+    ...    end_x=${width // 2}    end_y=${height * 35 // 100}    duration=500ms
 ```
+
+:::caution[`Swipe By Percent` on iOS]
+`Swipe Up` calculates the points itself, because `Swipe By Percent` in AppiumLibrary 3.2.1 works
+differently per platform. On Android it swipes to the end point you give. On iOS it passes the
+*distance* as the end point, so the swipe goes to the wrong place.
+:::
 
 The drivers also have their own scroll commands, which are often faster; see
 [Scrolling and elements outside the screen](#scrolling-and-elements-outside-the-screen) below.
@@ -254,15 +290,17 @@ And as a general rule: **never use `Sleep` to wait for the app**. Wait for the t
 **Symptom.** The log says the tap succeeded, but the next screen never appears. Tapping again
 doesn't help.
 
-**Cause.** Appium taps the **centre** of the element. If that point is off screen, under a
-navigation bar, under the keyboard or under a toast, the tap lands on something else, and
-Appium still reports success. Retrying the tap sends it to the same wrong place.
+**Cause.** The tap landed on something else. On Android, Appium taps the **centre of the visible
+part** of the element, and doesn't check what is drawn on top of it. If a toolbar, the keyboard
+or a toast covers that point, that is what gets the tap, and Appium still reports success. On
+iOS, XCTest chooses a point that it considers tappable, so the same situation can behave
+differently there. Either way, tapping again goes to the same wrong place.
 
 **Fix.** Make sure the element is fully on screen and not covered before tapping: scroll it
-into the middle of the screen, close the keyboard with `Hide Keyboard`, wait for overlays to
-go away. If the tappable element is a small part of a larger view (for example a header that
-expands a section), ask the developers for a test ID on the part that actually responds to
-taps. More retries are never the fix here.
+into the middle of the screen, [close the keyboard](#the-keyboard-covers-the-screen), wait for
+overlays to go away. If the tappable element is a small part of a larger view (for example a
+header that expands a section), ask the developers for a test ID on the part that actually
+responds to taps. More retries are never the fix here.
 
 ## Scrolling and elements outside the screen
 
@@ -320,6 +358,9 @@ Scroll To Note On Android
     ...    strategy=id    selector=${note_id}    maxSwipes=${20}
 ```
 
+With test IDs from React Native or Flutter, this only works when the driver doesn't add the app's
+package to the ID. See [Bare resource IDs on Android](locators_and_inspector.mdx#bare-resource-ids-on-android).
+
 `mobile: scrollGesture` does one scroll and returns whether there is more content, which gives
 you a reliable end-of-list check instead of a guessed number of swipes:
 
@@ -334,7 +375,7 @@ Scroll List To The End
     END
 ```
 
-:::caution `UiScrollable` and `UiSelector` are on their way out
+:::caution[`UiScrollable` and `UiSelector` are on their way out]
 Older examples scroll with `android=new UiScrollable(...).scrollIntoView(...)` locators. Google
 is removing `UiScrollable` and `UiSelector` from UI Automator, and the UiAutomator2 driver
 already warns when it sees them. Its
@@ -355,12 +396,12 @@ Scroll To Note On iOS
 
 The driver documentation notes that this command relies on undocumented XCTest behaviour and
 can fail when the target is many pages away. For long lists, a loop like `Scroll To` from
-[pattern 5](#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable. On iOS you can
-replace its swipe with `Execute Script    mobile: scroll    direction=down`, which moves exactly
-one page.
+[pattern 5](#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
 
-The `Get Webelement` calls above are fine: the reference is used on the very next line and then
-dropped, as [pattern 2](#pattern-2-holding-element-handles-across-a-redraw) recommends.
+The `Get Webelement` calls above hold a reference to the list itself, not to its rows. The rows
+change while scrolling; the list normally stays. If the list does go stale in your app, look it
+up again inside the loop, as [pattern 2](#pattern-2-holding-element-handles-across-a-redraw)
+recommends.
 
 ### More things that trip up scrolling
 
@@ -372,13 +413,20 @@ dropped, as [pattern 2](#pattern-2-holding-element-handles-across-a-redraw) reco
   back instead.
 - **Don't swipe from the screen edges.** Swipes that start at the very top, bottom or sides
   open the notification shade, go back, or switch apps. Start swipes well inside the screen,
-  as the `Scroll To` keyword does (75% to 35% of the height).
+  as the `Swipe Up` keyword does (75% to 35% of the height).
 - **Scroll back up when needed.** After a test scrolled down, the next action may need an
   element near the top. Reset the app (see [Suite design](suite_design.mdx#bringing-the-app-to-a-known-state))
   or scroll up explicitly; don't assume where the list is.
-- **The keyboard covers the lower half of the screen.** After typing into a field, the next
-  field or button may be under the keyboard. `Is Keyboard Shown` tells you, and `Hide Keyboard`
-  closes it.
+
+### The keyboard covers the screen
+
+After typing into a field, the next field or button may be under the on-screen keyboard.
+`Is Keyboard Shown` tells you whether it is open. How to close it differs per platform:
+
+- **Android:** `Hide Keyboard` closes it.
+- **iOS:** iPhone keyboards often have no key to close them, and then `Hide Keyboard` **fails**. Do
+  what a user would do: tap an empty part of the screen, swipe down, or press the key that
+  submits the form. iPad keyboards usually do have such a key.
 
 ## Putting it together: one place for waits and taps
 
@@ -403,7 +451,7 @@ Type Into
     Clear Text    ${locator}
     Input Text    ${locator}    ${text}
 
-# Wait For Screen, Is Visible Now and Scroll To as shown above
+# Wait For Screen, Wait Until Gone, Is Visible Now, Scroll To and Swipe Up as shown above
 ```
 
 When a new source of flakiness turns up, you fix it in this file, and every test benefits.
