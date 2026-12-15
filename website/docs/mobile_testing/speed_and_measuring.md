@@ -1,7 +1,7 @@
 ---
 sidebar_label: Speed and measuring
 title: Speed and measuring
-sidebar_position: 8
+sidebar_position: 9
 ---
 
 Every step in a mobile test travels from Robot Framework through the Appium server and a driver to

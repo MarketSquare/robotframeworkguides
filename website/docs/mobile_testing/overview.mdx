@@ -70,6 +70,9 @@ elements, act on them and check the result. Some things are different:
 - **Devices are slower and busier than browsers.** Screens animate in, lists render only the
   items near the visible area, and the element tree changes under the test while it waits.
   Most flaky mobile tests come from this.
+- **The system interferes.** Permission dialogs, the on-screen keyboard, rotation and other apps
+  come on top of your app, and the app can be stopped in the background. A test has to deal with
+  that, and it is worth testing in itself.
 - **The environment is heavier.** Emulators need hardware acceleration and gigabytes of disk;
   iOS simulators only run on macOS. Setting up CI takes more planning than for web tests.
 
@@ -93,6 +96,7 @@ on real devices before a release.
 2. [Environment setup](environment_setup.mdx): install Appium, Android Studio and Xcode, start an emulator or simulator, get a build of your app.
 3. [Your first mobile test](first_mobile_test.mdx): open the app, tap, type and check the result.
 4. [Locators and Appium Inspector](locators_and_inspector.mdx): find elements the way that keeps working.
+5. [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md): scroll, swipe, deal with the keyboard and permissions, and test interruptions.
 
 **Already have a mobile suite?** Jump to the pages about keeping it healthy:
 

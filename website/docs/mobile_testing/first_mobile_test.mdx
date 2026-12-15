@@ -189,7 +189,7 @@ the thing you need instead. [Stable tests](stable_tests.md) goes deeper into wai
 
 `Input Text` opens the on-screen keyboard, which covers the lower half of the screen. The test
 above assumes that the buttons it taps after typing stay visible. If your login button sits under the
-keyboard, close the keyboard first; [Stable tests](stable_tests.md#the-keyboard-covers-the-screen)
+keyboard, close the keyboard first; [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md#the-keyboard-covers-the-screen)
 shows how on each platform.
 
 ### Closing the app
@@ -203,7 +203,7 @@ suite opened, which is handy in a `Suite Teardown`.
 | Keyword | What it does |
 | --- | --- |
 | `Clear Text` | Empties a text field. Use it before `Input Text` when the field may already contain text. |
-| `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. Often fails on an iPhone: see [Stable tests](stable_tests.md#the-keyboard-covers-the-screen). |
+| `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. Often fails on an iPhone: see [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md#the-keyboard-covers-the-screen). |
 | `Get Text` | Returns the text of an element, for checks of your own. |
 | `Swipe` / `Scroll Down` | Swipe between two points, or scroll until an element is found. |
 | `Go Back` | The Android back button. |

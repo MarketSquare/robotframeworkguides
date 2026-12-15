@@ -1,7 +1,7 @@
 ---
 sidebar_label: Suite design
 title: Designing a mobile test suite
-sidebar_position: 6
+sidebar_position: 7
 ---
 
 A first test is easy. Fifty tests that run on two platforms, against several environments,
@@ -24,6 +24,8 @@ pocketnotes-tests/
     ├── common.resource             # library imports, settings, environment and platform selection
     ├── app.resource                # opening, resetting and closing the app
     ├── waits.resource              # your own wait and scroll keywords
+    ├── gestures.resource           # long press, swiping a row, pull to refresh
+    ├── dialogs.resource            # answering permission dialogs
     ├── api.resource                # creating and removing test data through the backend
     ├── login.resource              # one resource file per area of the app
     ├── notes.resource
@@ -101,7 +103,7 @@ Note Should Not Be In The List
 
 `Note Should Not Be In The List` only looks at the rows that exist at that moment, so use it on a
 short list, such as search results. In a long list, the note may simply be further down; see
-[What exists before you scroll](stable_tests.md#what-exists-before-you-scroll).
+[What exists before you scroll](gestures_keyboard_dialogs.md#what-exists-before-you-scroll).
 
 The UI layer (`Tap`, `Type Into`, `Wait For Screen`, `Wait Until Gone`, `Scroll To`) lives in `waits.resource`
 and wraps the library keywords. This is the one place where you decide **how** the suite waits,

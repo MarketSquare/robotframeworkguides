@@ -1,7 +1,7 @@
 ---
 sidebar_label: Stable tests
 title: Writing stable mobile tests
-sidebar_position: 7
+sidebar_position: 8
 ---
 
 Mobile tests have a reputation for being flaky: they pass, then fail, then pass again without
@@ -159,7 +159,7 @@ app again. Look elements up when you use them, and don't keep references in vari
 
 :::caution[Counting elements counts what is on screen]
 Counting doesn't go stale, but it can still give a wrong answer. Most mobile lists only contain
-the rows near the visible part (see [What exists before you scroll](#what-exists-before-you-scroll)),
+the rows near the visible part (see [What exists before you scroll](gestures_keyboard_dialogs.md#what-exists-before-you-scroll)),
 so `Get Matching Xpath Count` returns fewer notes than there are, and a different number on a
 phone than on a tablet. Check for one specific note, or check the total through the backend.
 :::
@@ -282,7 +282,7 @@ differently per platform. On Android it swipes to the end point you give. On iOS
 :::
 
 The drivers also have their own scroll commands, which are often faster; see
-[Scrolling and elements outside the screen](#scrolling-and-elements-outside-the-screen) below.
+[Scrolling and elements outside the screen](gestures_keyboard_dialogs.md#scrolling-and-elements-outside-the-screen).
 And as a general rule: **never use `Sleep` to wait for the app**. Wait for the thing you need.
 
 ## Pattern 6: a tap that "works" but does nothing
@@ -297,136 +297,10 @@ iOS, XCTest chooses a point that it considers tappable, so the same situation ca
 differently there. Either way, tapping again goes to the same wrong place.
 
 **Fix.** Make sure the element is fully on screen and not covered before tapping: scroll it
-into the middle of the screen, [close the keyboard](#the-keyboard-covers-the-screen), wait for
+into the middle of the screen, [close the keyboard](gestures_keyboard_dialogs.md#the-keyboard-covers-the-screen), wait for
 overlays to go away. If the tappable element is a small part of a larger view (for example a
 header that expands a section), ask the developers for a test ID on the part that actually
 responds to taps. More retries are never the fix here.
-
-## Scrolling and elements outside the screen
-
-Many failures around scrolling come from mixing up three different things:
-
-| Question | What answers it |
-| --- | --- |
-| Is the element **in the element tree**? | `Wait Until Page Contains Element`, `Get Matching Xpath Count` |
-| Is it **visible**? | `Wait Until Element Is Visible`, `Expect Element ... visible` |
-| Can it be **tapped** right now? | Nothing, directly: it must be on screen, inside the visible part of its list, and not covered by a toolbar, the keyboard or a dialog |
-
-A test that waits for the first and then taps is relying on luck. Wait for the second, and make
-sure of the third before you tap.
-
-### What exists before you scroll
-
-Whether an element outside the screen exists at all depends on the kind of view, not on your
-test:
-
-- **Plain scroll views** (a settings screen, a long form) create all their content up front.
-  Elements below the screen exist, but aren't visible.
-- **Recycling lists** (Android `RecyclerView`, iOS table and collection views, React Native
-  `FlatList`, Flutter `ListView.builder`) only create the rows around the visible part, and
-  reuse them while scrolling. A row three screens down **doesn't exist** until you scroll near
-  it. No wait, timeout or setting changes that.
-
-The platforms also differ in what they show you:
-
-- **Android** (UiAutomator2) leaves invisible elements out of the page source and XPath
-  results by default. You can include them with the
-  [`allowInvisibleElements`](https://appium.github.io/appium-uiautomator2-driver/latest/reference/settings/#allowinvisibleelements)
-  setting, for example with `settings[allowInvisibleElements]=${True}` in `Open Application`.
-  That makes hidden elements findable, which can help to check that something exists; it
-  doesn't make rows that a list hasn't created appear, it doesn't make anything tappable, and
-  it makes the page source larger and lookups slower.
-- **iOS** (XCUITest) often includes elements outside the screen in the tree, so a presence wait
-  can succeed while the element is still out of reach. Its `visible` attribute comes from the
-  accessibility layer and, as the driver documentation warns, isn't always reliable. The
-  `hittable` attribute, which comes from XCTest itself, is the better question before a tap:
-  `Get Element Attribute    ${locator}    hittable` returns `true` when XCTest can tap the
-  element.
-
-### Scrolling with the driver's own commands
-
-Both drivers have scroll commands that you call with `Execute Script`. They run on the device,
-so they need fewer round trips than a swipe-and-check loop in Robot Framework.
-
-**Android** (UiAutomator2 driver 10.3 or newer): `mobile: scroll` scrolls until an element is
-visible, and stops at the end of the content or after `maxSwipes` swipes:
-
-```robot
-Scroll To Note On Android
-    [Arguments]    ${note_id}
-    Execute Script    mobile: scroll
-    ...    strategy=id    selector=${note_id}    maxSwipes=${20}
-```
-
-With test IDs from React Native or Flutter, this only works when the driver doesn't add the app's
-package to the ID. See [Bare resource IDs on Android](locators_and_inspector.mdx#bare-resource-ids-on-android).
-
-`mobile: scrollGesture` does one scroll and returns whether there is more content, which gives
-you a reliable end-of-list check instead of a guessed number of swipes:
-
-```robot
-Scroll List To The End
-    [Arguments]    ${list_locator}
-    ${list}    Get Webelement    ${list_locator}
-    WHILE    True    limit=50
-        ${more}    Execute Script    mobile: scrollGesture
-        ...    elementId=${list.id}    direction=down    percent=${0.8}
-        IF    not ${more}    BREAK
-    END
-```
-
-:::caution[`UiScrollable` and `UiSelector` are on their way out]
-Older examples scroll with `android=new UiScrollable(...).scrollIntoView(...)` locators. Google
-is removing `UiScrollable` and `UiSelector` from UI Automator, and the UiAutomator2 driver
-already warns when it sees them. Its
-[migration guide](https://appium.github.io/appium-uiautomator2-driver/latest/guides/migrating-from-uiscrollable/)
-lists the replacements, `mobile: scroll` and `mobile: scrollGesture` among them.
-:::
-
-**iOS** (XCUITest driver): `mobile: scroll` scrolls a container until a child matching a
-predicate is reached, or one page in a direction:
-
-```robot
-Scroll To Note On iOS
-    [Arguments]    ${note_id}
-    ${list}    Get Webelement    ${NOTE_LIST}
-    Execute Script    mobile: scroll
-    ...    elementId=${list.id}    predicateString=name == "${note_id}"
-```
-
-The driver documentation notes that this command relies on undocumented XCTest behaviour and
-can fail when the target is many pages away. For long lists, a loop like `Scroll To` from
-[pattern 5](#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
-
-The `Get Webelement` calls above hold a reference to the list itself, not to its rows. The rows
-change while scrolling; the list normally stays. If the list does go stale in your app, look it
-up again inside the loop, as [pattern 2](#pattern-2-holding-element-handles-across-a-redraw)
-recommends.
-
-### More things that trip up scrolling
-
-- **Scroll the right view.** A screen can have several scrollable areas: a horizontal carousel
-  inside a vertical list, for example. Swiping in the middle of the screen scrolls whichever is
-  there. Scroll a specific container (by its test ID) instead of the screen.
-- **Horizontal lists** need horizontal swipes (`direction=left` or `right`), and usually a
-  container to scroll, because a horizontal swipe across the whole screen may switch tabs or go
-  back instead.
-- **Don't swipe from the screen edges.** Swipes that start at the very top, bottom or sides
-  open the notification shade, go back, or switch apps. Start swipes well inside the screen,
-  as the `Swipe Up` keyword does (75% to 35% of the height).
-- **Scroll back up when needed.** After a test scrolled down, the next action may need an
-  element near the top. Reset the app (see [Suite design](suite_design.mdx#bringing-the-app-to-a-known-state))
-  or scroll up explicitly; don't assume where the list is.
-
-### The keyboard covers the screen
-
-After typing into a field, the next field or button may be under the on-screen keyboard.
-`Is Keyboard Shown` tells you whether it is open. How to close it differs per platform:
-
-- **Android:** `Hide Keyboard` closes it.
-- **iOS:** iPhone keyboards often have no key to close them, and then `Hide Keyboard` **fails**. Do
-  what a user would do: tap an empty part of the screen, swipe down, or press the key that
-  submits the form. iPad keyboards usually do have such a key.
 
 ## Putting it together: one place for waits and taps
 
