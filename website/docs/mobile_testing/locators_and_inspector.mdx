@@ -42,7 +42,7 @@ The same button looks different on each platform:
 
 ```xml
 <android.widget.Button
-    resource-id="com.example.pocketnotes:id/editor_save"
+    resource-id="editor-save"
     content-desc="Save note"
     text="Save"
     class="android.widget.Button"
@@ -87,7 +87,7 @@ AppiumLibrary locators have the form `strategy=value`. The most useful strategie
 
 | Strategy | Example | Android | iOS |
 | --- | --- | --- | --- |
-| `id` | `id=com.example.pocketnotes:id/editor_save` | Matches `resource-id` | Matches `name` |
+| `id` | `id=editor-save` | Matches `resource-id` | Matches `name` |
 | `accessibility_id` | `accessibility_id=editor-save` | Matches `content-desc` | Matches `name` |
 | `xpath` | `xpath=//*[@resource-id="editor-save"]` | Any attribute | Any attribute |
 | `android` | `android=new UiSelector().resourceId("editor-save")` | UI Automator selector, **being removed**, see below | No |
@@ -118,8 +118,19 @@ How a test ID ends up in the element tree depends on how the app is built:
 | --- | --- | --- | --- |
 | Native Android | `android:id` | `resource-id`, with the package in front (`com.example.pocketnotes:id/editor_save`) | |
 | Native iOS | `accessibilityIdentifier` | | `name` |
+| Jetpack Compose | `Modifier.testTag(...)` | `resource-id`, **without** the package, if the app sets `testTagsAsResourceId` | |
 | React Native | `testID` | `resource-id`, **without** the package (`editor-save`) | `name` |
 | Flutter | `Semantics(identifier: ...)` | `resource-id` | `name` |
+
+For a Compose app that doesn't set `testTagsAsResourceId`, you can turn on the same mapping in the
+driver with `settings[mapTestTagToResourceId]=${True}` in `Open Application` (UiAutomator2 driver 8.4 or
+newer).
+
+:::tip[On the screen, but not in the tree?]
+On iOS, the driver reads the element tree to a depth of 50 levels. React Native apps can nest deeper
+than that, and everything below is then missing from the Inspector. Raise the limit with
+`settings[snapshotMaxDepth]=${62}`, which is the maximum, or ask the developers to nest less deeply.
+:::
 
 Avoid using `contentDescription` on Android or `accessibilityLabel` on iOS as test IDs. Screen
 readers read those out loud, so filling them with technical IDs makes the app worse for
@@ -138,7 +149,7 @@ Agree with the developers on a convention, write it down, and stick to it. For e
 
 ### Bare resource IDs on Android
 
-React Native and Flutter put the test ID into `resource-id` without the package prefix. The
+React Native, Flutter and Jetpack Compose put the test ID into `resource-id` without the package prefix. The
 UiAutomator2 driver, however, puts the app's package in front of every `id` that doesn't have
 one: `id=editor-save` becomes `com.example.pocketnotes:id/editor-save`, which doesn't exist in
 such an app. The test then reports that the element is missing, while the Inspector shows it.

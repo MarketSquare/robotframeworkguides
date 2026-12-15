@@ -44,18 +44,18 @@ ${APP}              ${CURDIR}/apps/pocketnotes.apk
 
 *** Test Cases ***
 Create A Note
-    Wait Until Element Is Visible    id=com.example.pocketnotes:id/login_username
-    Input Text      id=com.example.pocketnotes:id/login_username    demo
-    Input Text      id=com.example.pocketnotes:id/login_password    demo-password
-    Click Element   id=com.example.pocketnotes:id/login_submit
+    Wait Until Element Is Visible    id=login-username
+    Input Text      id=login-username    demo
+    Input Text      id=login-password    demo-password
+    Click Element   id=login-submit
 
-    Wait Until Element Is Visible    id=com.example.pocketnotes:id/note_list_add
-    Click Element   id=com.example.pocketnotes:id/note_list_add
+    Wait Until Element Is Visible    id=note-list-add
+    Click Element   id=note-list-add
 
-    Wait Until Element Is Visible    id=com.example.pocketnotes:id/editor_title
-    Input Text      id=com.example.pocketnotes:id/editor_title    Shopping list
-    Input Text      id=com.example.pocketnotes:id/editor_body     Milk, bread, coffee
-    Click Element   id=com.example.pocketnotes:id/editor_save
+    Wait Until Element Is Visible    id=editor-title
+    Input Text      id=editor-title    Shopping list
+    Input Text      id=editor-body     Milk, bread, coffee
+    Click Element   id=editor-save
 
     Wait Until Page Contains    Shopping list
 
@@ -67,6 +67,7 @@ Open PocketNotes
     ...    automationName=UiAutomator2
     ...    deviceName=Android Emulator
     ...    app=${APP}
+    ...    settings[disableIdLocatorAutocompletion]=${True}
 ```
 
 </TabItem>
@@ -147,12 +148,17 @@ Open Application    ${APPIUM_URL}
 ...    automationName=UiAutomator2
 ...    deviceName=Android Emulator
 ...    app=${APP}
+...    settings[disableIdLocatorAutocompletion]=${True}
 ```
 
 `Open Application` starts a session on the Appium server. The first argument is the server
 address; every named argument after it is a **capability**, as described in
 [Environment setup](environment_setup.mdx#4-capabilities). The Appium Python client adds the
 `appium:` prefix to Appium-specific names for you, so `automationName=...` is enough.
+
+The last line is a **setting** of the Android driver. PocketNotes is a React Native app, and without this
+setting the driver doesn't find its IDs. A native Android app doesn't need it; see
+[Bare resource IDs on Android](locators_and_inspector.mdx#bare-resource-ids-on-android).
 
 Opening the app in `Test Setup` and closing it in `Test Teardown` gives every test a fresh
 app. That is the simplest setup, and slow: starting a session takes several seconds. Once you
@@ -162,7 +168,7 @@ app back to a known state.
 ### Finding elements
 
 ```robot
-Input Text    id=com.example.pocketnotes:id/login_username    demo
+Input Text    id=login-username    demo
 ```
 
 The first argument of most keywords is a **locator**: the strategy (`id`, `accessibility_id`,

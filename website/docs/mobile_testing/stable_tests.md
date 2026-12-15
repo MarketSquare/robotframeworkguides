@@ -217,8 +217,7 @@ turns errors you didn't expect into answers you didn't mean.
 
 ## Pattern 4: retrying on any failure
 
-**Symptom.** Failing tests take minutes to fail. The run time swings a lot between runs,
-depending on how many tests fail.
+**Symptom.** Failing tests take minutes to fail.
 
 **Cause.** A retry wrapper around a wait:
 
@@ -227,13 +226,11 @@ depending on how many tests fail.
 Wait Until Keyword Succeeds    3x    1s    Wait Until Element Is Visible    ${locator}    timeout=10s
 ```
 
-This retries everything: a stale element (worth retrying), but also a wrong locator or a screen
-that never appears (not worth retrying). A real failure now takes three times as long, and if
-the retries do hide a problem, nobody notices it.
+It is often added to get rid of stale element errors. But it also repeats the wait for a wrong
+locator or a screen that never appears, and then a real failure takes three times as long.
 
-**Fix.** Decide which error is worth another try, and give that error another try inside the
-original timeout, as `Wait For Screen` above does. A retry around everything is a sign that
-nobody knows why the step fails, and that is the thing to find out.
+**Fix.** Only a redraw is worth another try. `Wait For Screen` from pattern 1 does that within the
+original timeout.
 
 ## Pattern 5: swipe and sleep instead of waiting
 
@@ -332,82 +329,44 @@ When a new source of flakiness turns up, you fix it in this file, and every test
 
 ## Finding the real cause of a failure
 
-Before you call a test flaky and start adding waits, find out **where** it really failed. The
-message at the top of a failed test is the message of the last error, which is often several
-keyword levels away from the cause. A test that fails with a stale element error "in the note
-editor" may actually have failed while still on the note list.
+When something goes wrong on a phone, the message is nearly always about an element: "did not match
+any elements". The real cause is often the app or the device. Appium doesn't tell you that the app has
+crashed; it reports that the button you asked for isn't there.
 
-The deepest failing keyword is where the error was thrown. This script prints it for every
-failed test in an `output.xml`:
+So **look at the screenshot in `log.html` first**:
 
-```python title="failure_sites.py"
-import sys
-
-from robot.api import ExecutionResult, ResultVisitor
-from robot.result import Keyword
-
-
-def failure_path(item):
-    # Follow the last failing child: earlier failures were absorbed by retries.
-    path = [item]
-    while True:
-        failed = [c for c in getattr(path[-1], "body", []) if getattr(c, "status", None) == "FAIL"]
-        if not failed:
-            return path
-        path.append(failed[-1])
-
-
-class ThrowSites(ResultVisitor):
-    def end_test(self, test):
-        if test.status != "FAIL":
-            return
-        for part in (test.setup, *test.body, test.teardown):
-            if part and part.status == "FAIL":
-                path = failure_path(part)
-                names = [step.name for step in path if isinstance(step, Keyword)]
-                print(test.name)
-                print("  test message:", test.message)
-                print("  failed in:   ", " > ".join(names))
-                print("  message:     ", path[-1].message)
-                break
-
-
-ExecutionResult(sys.argv[1]).visit(ThrowSites())
-```
-
-```bash
-python failure_sites.py results/output.xml
-```
-
-```text
-Create Note With Long Title
-  test message: StaleElementReferenceException: stale element reference
-  failed in:    Create Note > Open Editor > Wait For Screen > Fail
-  message:      StaleElementReferenceException: stale element reference
-```
-
-Use Robot Framework's result API, as above, rather than parsing `output.xml` with a generic
-XML library: it gives you statuses, messages and the keyword structure directly. See
-[Robot Framework API](../extending_robot_framework/listeners_prerun_api/rf-api.md) for more.
-
-## Flaky, broken, or a bug in the app?
-
-Not every red test is flaky. Before fixing anything, sort the failures:
-
-| Kind | How to recognise it | What to do |
+| The screenshot shows | What happened | What to do |
 | --- | --- | --- |
-| **Flaky** | Passes and fails on the **same build**, across several runs | Find the pattern on this page that causes it. |
-| **Broken test** | Fails the same way in **every** run | Fix the test, or delete it. It costs time in every run and teaches people to ignore red. |
-| **App behaviour** | Fails every run because the app does something the test doesn't expect | A question for the product owner: is it a bug, or is the test wrong? |
-| **Environment** | Many unrelated tests fail at once, often on their first step | Look at what changed outside the tests: the build, the backend, a previous suite's leftovers, the device. |
+| The home screen of the phone | The app crashed, or was closed | Read the device log: `adb logcat` on Android, the crash report in Xcode on iOS. Report the crash |
+| A system dialog over the app | A permission question or a system message | See [System dialogs and permissions](gestures_keyboard_dialogs.md#system-dialogs-and-permissions) |
+| The login or welcome screen | The app's data was cleared, or the session expired | See [Bringing the app to a known state](suite_design.mdx#bringing-the-app-to-a-known-state) |
+| The previous screen | The tap did nothing | [Pattern 6](#pattern-6-a-tap-that-works-but-does-nothing) |
+| The right screen, with the element | The screen was redrawn, or the locator is wrong for this platform | [Pattern 1](#pattern-1-waiting-on-a-screen-that-is-still-animating-in), or try the locator in the Inspector |
+| The right screen, without the element | It is further down, or under the keyboard | [Scrolling and elements outside the screen](gestures_keyboard_dialogs.md#scrolling-and-elements-outside-the-screen) |
+| A spinner or an empty list | The app is waiting for the backend | Check the backend and the network of the device |
 
-A test is only flaky if it has **both passed and failed** on the same build. You need several
-runs to know: one red run says nothing about flakiness. [Speed and measuring](speed_and_measuring.md)
-shows how to measure it, including the retries that a passing test hides.
+You can let the test recognise a crash itself. Both drivers can tell whether the app is in the
+foreground, which is state `4`:
 
-Don't judge a fix by one or two runs either. If a test failed in 1 of 4 runs before a change
-and 2 of 4 after, that is noise, not a result. Compare over enough runs to see a real
-difference.
+```robot
+Report If The App Is Gone
+    IF    '${PLATFORM}' == 'android'
+        ${state}    Execute Script    mobile: queryAppState    appId=${APP_ID}
+    ELSE
+        ${state}    Execute Script    mobile: queryAppState    bundleId=${APP_ID}
+    END
+    IF    ${state} != 4    Fail    The app is not in the foreground: it crashed, or something closed it.
+```
+
+Use it as `Test Teardown    Run Keyword If Test Failed    Report If The App Is Gone`. The message is
+added to the failed test, so you see in the report which failures are crashes.
+
+With several layers of keywords, the error can also come from a deeper keyword than you expect.
+[Parsing Test Results](../parsing_results.md#finding-where-a-test-really-failed) has a script that shows
+where each test failed.
+
+Not sure whether a test is flaky? Run it several times **on the same device**; see
+[Measuring flakiness on devices](speed_and_measuring.md#measuring-flakiness-on-devices).
 
 ## Checklist for reviewing a new test
 

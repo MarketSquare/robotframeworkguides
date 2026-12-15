@@ -4,10 +4,10 @@ title: Designing a mobile test suite
 sidebar_position: 7
 ---
 
-A first test is easy. Fifty tests that run on two platforms, against several environments,
-every night, without becoming a maintenance burden, take some structure. This page describes
-one that works: how to lay out the files, layer the keywords, bring the app to a known state
-before each test, create test data, and choose the platform, environment and build.
+A mobile suite has to deal with two platforms, several builds of the app, and an app that remembers
+things between tests. This page shows how to organise a suite around that: what to keep separate
+per platform, how to bring the app to a known state, how to prepare test data, and how to run on
+several devices at once.
 
 ## Project layout
 
@@ -38,18 +38,20 @@ pocketnotes-tests/
         └── ios.resource
 ```
 
-- **`tests/`** contains only test cases, grouped by feature. Tests import one resource file and
-  read like a description of what the user does.
-- **`resources/`** contains all keywords. Each area of the app (login, notes, settings) gets
-  its own resource file, so people know where to look and where to add.
+The split in `tests/` and `resources/` is the same as in any Robot Framework project; see
+[Project Structure](../examples/project_structure.mdx). Two folders are there because this is a
+mobile suite:
+
 - **`locators/`** holds one file per platform, with the same variable names in both, as
   described in [Locators and Appium Inspector](locators_and_inspector.mdx#one-test-two-platforms).
-- **`environments/`** holds one file per backend environment: the app ID of the matching
-  build, the API address and so on.
+- **`environments/`** holds one file per backend. Unlike in a web test, the backend is usually built
+  into the app, so this file also says **which build** to start.
 
 ## Keyword layers
 
-Keep each keyword at one level of detail. Four layers work well:
+Android and iOS differ in how you scroll, close the keyboard, long-press and answer a dialog. Put
+those differences in one layer, so that tests and business keywords don't have to know which
+platform they run on:
 
 ```mermaid
 flowchart TB
@@ -105,28 +107,26 @@ Note Should Not Be In The List
 short list, such as search results. In a long list, the note may simply be further down; see
 [What exists before you scroll](gestures_keyboard_dialogs.md#what-exists-before-you-scroll).
 
-The UI layer (`Tap`, `Type Into`, `Wait For Screen`, `Wait Until Gone`, `Scroll To`) lives in `waits.resource`
-and wraps the library keywords. This is the one place where you decide **how** the suite waits,
-retries and scrolls. When you find a source of flakiness, you fix it there once, instead of in
-every test. [Stable tests](stable_tests.md) shows what goes into these keywords.
-
-Rules of thumb:
-
-- Tests use business keywords only. No locators, no library keywords, no `Sleep`.
-- Business keywords use UI keywords, not the library directly.
-- Only the UI layer and the app/API helpers call the library.
+The UI layer lives in `waits.resource`, `gestures.resource` and `dialogs.resource`. Only this layer
+and the keywords that open and reset the app call AppiumLibrary and contain an `IF` on
+`${PLATFORM}`. When a new iOS version changes how something works, you change it in one place.
+[Stable tests](stable_tests.md) and [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md)
+show what goes into these keywords.
 
 ## Bringing the app to a known state
 
-Each test should start from the same place, regardless of what the previous test did or how
-it failed. There are a few ways to get there, from slow and thorough to fast:
+A web test gets a clean start by opening a new browser context. An app stays installed, and keeps
+its login, its settings and its data between tests. You choose how much of that to reset:
 
-| Approach | How | Cost |
-| --- | --- | --- |
-| **New session** | `Close Application` + `Open Application` | Slowest: a new Appium session for every test, often 10 seconds or more. Most reliable. |
-| **Restart the app** | `Terminate Application` + `Activate Application` | Fast; the session stays open. App data and login are kept. |
-| **Navigate back** | Go to the start screen through the app, or a deep link | Fastest, but depends on the app's state being sane. |
-| **Clear the data** | Reinstall the app or clear its data (the `appium:fullReset` and `appium:noReset` capabilities) | Slow; use it per suite, not per test. |
+| Approach | How | What happens to the app | Cost |
+| --- | --- | --- | --- |
+| **Navigate back** | Go to the start screen through the app, or a [deep link](gestures_keyboard_dialogs.md#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
+| **Restart the app** | `Terminate Application` + `Activate Application` | Starts again; login and data are kept | Fast |
+| **New session** | `Close Application` + `Open Application` | **Data is cleared by default**: logged out, with onboarding and permission dialogs back. With `noReset=${True}` everything is kept | Slow, often 10 seconds or more |
+| **Reinstall** | `fullReset=${True}` in `Open Application` | As on a new phone | Slowest; only to test the first start |
+
+The default of a new session surprises many people: a test that passes after a restart fails after a
+new session, because a welcome screen or a permission dialog is in the way.
 
 A good pattern is a fast reset with a **check**, and a slow fallback when the check fails:
 
@@ -206,18 +206,16 @@ Two things make or break this pattern:
 
 ### Don't let one suite's state leak into the next
 
-A suite that changes something lasting, such as logging in as a special user, changing the
-language or switching off a setting, must undo it in its `Suite Teardown`. Otherwise every suite
-after it starts in a state it doesn't expect, and fails in ways that look like flakiness or
-broken locators, far away from the real cause. When a whole block of unrelated tests starts
-failing on its first step, look at what the suite before them left behind.
+A setting that a test changes in the app is still there in the next suite: a special user, another
+language, dark mode. The same goes for the **device**: rotation, a switched-off network, or a
+permission that was refused. Undo such changes in the teardown. If a whole block of unrelated tests
+fails on its first step, look at what the suite before them left behind.
 
 ## Test data: through the backend, not the UI
 
-A test that checks searching doesn't need to create five notes through the UI first. Create
-them through the app's backend API (or database) in the setup, and keep the UI steps for the
-thing the test is about. This is faster, and a failure in the setup no longer looks like a
-failure in the feature.
+Creating data through the app is slow on a phone: every note costs several taps, screen changes and
+waits. Create it through the app's backend API instead, and use the screen only for what the test is
+about:
 
 ```robot title="resources/api.resource"
 *** Settings ***
@@ -256,24 +254,20 @@ Search Finds A Note By Title
     Note Should Not Be In The List    Shopping list
 ```
 
-Guidelines:
+Mind the **order** in the setup: first create the data, then restart the app. An app that is already
+open shows the list it loaded earlier, and may only fetch new data when it starts or when the user
+refreshes. A test that creates the data afterwards fails on a note that does exist in the backend.
 
-- **Each test creates the data it needs**, and doesn't rely on data from another test.
-- **Clean up in the setup, not only in the teardown.** A teardown doesn't run when the run is
-  killed, so start from a clean state instead of trusting the previous run.
-- **Use dedicated test users**, one per purpose, so tests that change a user's settings don't
-  affect others. When you run tests in parallel, give each worker its own users.
-- **Watch out for dates.** Data that is "today" when you create it isn't today in a test that
-  runs after midnight, or in a time zone the backend doesn't expect.
+Some data is only on the phone, such as drafts and notes written offline. You can't prepare or clean
+that through the backend; clear the app's data for those tests.
 
-See [RequestsLibrary](../different_libraries/requests.md) and
-[DatabaseLibrary](../different_libraries/database.md) for the libraries.
+For the API keywords themselves, see [RequestsLibrary](../different_libraries/requests.md).
 
 ## Platform, environment and build
 
 A mobile suite runs in several combinations: Android or iOS, against a test or staging
-backend, with this week's build or last week's. Make each one a Robot Framework variable
-with a sensible default, and select the matching files from them:
+backend, with this week's build or last week's. Make the platform and the environment variables,
+and select the matching files with them:
 
 ```robot title="resources/common.resource"
 *** Settings ***
@@ -304,27 +298,12 @@ ${PASSWORD}       %{PN_TEST_PASSWORD}
 
 On iOS, set `DEVICE_NAME` to the simulator you want, for example `iPhone 17`.
 
-A few lessons:
+**The environment and the build must match.** Builds for different backends usually have different
+app IDs. Start the app by the ID from the environment file, so a mismatched build fails straight
+away with "app not installed" instead of testing the wrong backend.
 
-- **`${ENV}` is a Robot Framework variable**, set with `-v ENV:staging`. A shell variable with
-  the same name (`ENV=staging robot ...`) is ignored, and the suite silently runs against the
-  default. Read values that really come from the shell with `%{NAME=default}`, as with
-  `APPIUM_URL` above.
-- **The environment and the build must match.** Builds for different backends usually have
-  different app IDs. Start the app by the ID from the environment file, so a mismatched build
-  fails straight away with "app not installed" instead of testing the wrong backend.
-- **Keep secrets out of the repository.** Read passwords and tokens from environment variables
-  (`%{PN_TEST_PASSWORD}`) that your CI or a secrets manager fills in. If you keep them in a
-  local config file for convenience, make sure git ignores that file.
-- **Make machine-specific settings overridable.** Appium address, device name and similar
-  settings get a default that works locally, and can be changed per machine without editing
-  files.
-
-## Running the suite: `robot.toml`
-
-Once a suite has a Python path, default variables and an output folder, the `robot` command
-line gets long, and everybody types it slightly differently. [RobotCode](https://robotcode.io)
-reads these settings from a `robot.toml` file in the project:
+Choosing a combination on the command line gets long. [RobotCode](https://robotcode.io) reads it from
+a `robot.toml` file, with a profile per platform and environment that you can combine:
 
 ```toml title="robot.toml"
 output-dir = "results"
@@ -343,24 +322,25 @@ ENV = "staging"
 
 ```bash
 robotcode robot tests                         # Android, test environment
-robotcode -p ios robot tests                  # iOS
 robotcode -p ios -p staging robot tests       # iOS against staging
-robotcode robot -i smoke tests                # normal robot options still work
 ```
 
-The `python-path` setting lets tests import `common.resource` without a relative path. If
-someone runs plain `robot` without it, they get `Resource file 'common.resource' does not
-exist`. Either everyone uses `robotcode`, or you document the `--pythonpath resources` option.
+Without RobotCode, the first command is `robot --pythonpath resources --outputdir results tests`.
 
 ## Tags and test selection
 
-- Tag a small, fast set of important tests as `smoke`, and run it on every new build.
-- Tests that need something extra (a special user, a backend feature flag, a real device)
-  get their own tag, and are left out of the default run with `-e`. A test that can't pass in
-  the normal setup shouldn't turn the normal run red.
-- Rerunning failed tests once (see [Re-Execute failed tests](../flaky_tests.md)) helps against
-  lost device connections. Don't let it hide real flakiness: see
-  [Speed and measuring](speed_and_measuring.md) for how to keep an eye on it.
+Most tests run everywhere. Use tags for the ones that don't:
+
+- **`android-only`** and **`ios-only`**, for features or device functions that exist on one platform.
+- **`real-device`**, for what an emulator or simulator can't do well, such as the camera, biometrics
+  and push notifications.
+
+```bash
+robot --pythonpath resources -v PLATFORM:ios --exclude android-only --exclude real-device tests
+```
+
+A test that can't pass on a device should be left out of the run on that device. If it fails there
+every night, people stop looking at the results.
 
 ## Running on several devices at once
 
@@ -416,10 +396,10 @@ produce failures that no wait can fix.
 
 ## Keeping the suite in step with the app
 
-- **Tag the test repository with the app version it was last verified against**, for example
-  `v2.4.0`. When a bug report comes in for an older version, you can see what the tests looked
-  like then. A tag per verified release is enough; you don't need a branch per version.
-- **Format and lint the suite** with [Robocop](https://robocop.readthedocs.io), so everybody's
-  keywords look the same and reviews focus on content.
-- **Review new tests against a checklist.** The ones on the [locators](locators_and_inspector.mdx#checklist-for-a-new-locator)
-  and [stable tests](stable_tests.md) pages catch most problems before they reach the nightly run.
+A website has one version at a time. Of an app, several versions are in use at once, because not every
+user updates straight away. When a bug is reported in version 2.4 while you are testing 2.6, you need
+the tests that belong to 2.4.
+
+So tag the test repository with the app version that it was verified against, for example `v2.4.0`,
+and keep the builds of released versions. A tag per release is enough; you don't need a branch per
+version.

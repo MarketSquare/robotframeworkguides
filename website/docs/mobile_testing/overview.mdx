@@ -12,10 +12,13 @@ After reading it you will know:
 - which pieces a mobile test needs and how they work together,
 - how to set up Android and iOS so you can run tests on emulators, simulators and real devices,
 - how to find elements and write tests that keep working when the app changes,
+- how to handle gestures, the keyboard, permission dialogs and interruptions,
 - why mobile tests get flaky or slow, and how to find and fix the causes.
 
 The guide assumes you know the basics of Robot Framework. If you don't, start with
-[Getting Started](/docs/getting_started/testing).
+[Getting Started](/docs/getting_started/testing). The examples need Python 3.10 or newer and Robot
+Framework 7.0 or newer. The versions of Appium and its drivers are on the
+[Environment setup](environment_setup.mdx) page.
 
 ## How a mobile test runs
 
@@ -105,5 +108,6 @@ on real devices before a release.
 - [Speed and measuring](speed_and_measuring.md): find out where your suite spends its time, and measure flakiness properly.
 
 The examples in this section use **PocketNotes**, a simple note-taking app with a login screen,
-a list of notes, a note editor and a settings screen. It is a made-up app: the examples show
-the patterns, not a project you can download.
+a list of notes, a note editor and a settings screen, built with React Native. It is a made-up app:
+the examples show the patterns, not a project you can download. For apps that are built differently,
+the main difference is [how test IDs look](locators_and_inspector.mdx#test-ids-the-best-locators-you-can-get).
