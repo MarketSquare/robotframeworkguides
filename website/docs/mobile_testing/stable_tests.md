@@ -61,6 +61,8 @@ Wait For Screen
         EXCEPT    *Stale*    type=glob    AS    ${error}
             IF    ${left} == 0    Fail    ${error}
             Log    Screen redrew during the wait, trying again: ${error}
+            # Not a wait for the app: limits the retries while the screen keeps redrawing.
+            Sleep    200ms
         END
     END
 ```
@@ -126,6 +128,8 @@ class StableWaits:
             except Exception as error:
                 if not _is_stale(error) or left == 0:
                     raise
+                # Limits the retries while the screen keeps redrawing.
+                time.sleep(0.2)
 ```
 
 ## Pattern 2: holding element handles across a redraw

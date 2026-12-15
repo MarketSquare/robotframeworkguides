@@ -351,9 +351,11 @@ version, and it makes a fresh emulator a single command away.
 
 Points to know before you start:
 
-- **Linux with KVM only.** The container needs access to `/dev/kvm` (for example
-  `docker run --device /dev/kvm ...`). Docker Desktop on macOS and Windows has no KVM, so it
-  can't run the emulator at a usable speed; use a native emulator there.
+- **KVM is required**, so this is mainly for Linux. The container needs access to `/dev/kvm` (for example
+  `docker run --device /dev/kvm ...`). Docker Desktop on macOS has no KVM, so use a
+  native emulator there. On Windows 11 it can work through WSL2 with `nestedVirtualization=true` in
+  `.wslconfig`; the [docker-android](https://github.com/budtmo/docker-android) README describes the
+  steps. On older Windows versions, use a native emulator.
 - **Images are big**: several gigabytes, because they contain the SDK, the emulator and a
   system image. Build or pull them once and keep them.
 - **Mind the licence.** Android system images are covered by Google's SDK licence, which allows
@@ -384,5 +386,6 @@ starting point. There is no official Docker image for iOS simulators, because th
 | iOS session hangs, then fails while building WebDriverAgent | Usually signing (real devices) or an Xcode problem. Run `appium driver doctor xcuitest` and check the Appium log. |
 | Session drops mid-run (`socket hang up`, `Could not proxy command`) | The connection between Appium and the device was lost. Rerun the failed tests (see [Re-Execute failed tests](../flaky_tests.md)); if it happens often, check the device's memory and the Appium log. |
 
-The Appium server log is the best place to look first: it shows every command, the
-capabilities it received and the full error.
+The Appium server log is the best place to look first. Since Appium 4 it shows less by default, so
+start the server with `appium --log-level debug` while you are looking for a problem. You then see
+every command, the capabilities it received and the full error.

@@ -52,7 +52,8 @@ The platforms also differ in what they show you:
   accessibility layer and, as the driver documentation warns, isn't always reliable. The
   `hittable` attribute, which comes from XCTest itself, is the better question before a tap:
   `Get Element Attribute    ${locator}    hittable` returns `true` when XCTest can tap the
-  element.
+  element. Ask it about the button itself: for an element that isn't exposed to
+  accessibility, often a container around other elements, it is always `false`.
 
 ### Scrolling with the driver's own commands
 

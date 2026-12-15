@@ -47,7 +47,8 @@ For a mobile suite, read the numbers like this:
   robotdashboard -o results/ios/output.xml:ios:simulator -d results/dashboard.db
   ```
 
-- **Ask the Appium server where the time went.** Start it with `appium --log-timestamp`. The log shows
+- **Ask the Appium server where the time went.** Start it with
+  `appium --log-level debug --log-timestamp`. The log shows
   when a command was passed on to the device (`Proxying ...`) and when the answer came back. A long
   gap there means that the device or the app is slow, not your test.
 

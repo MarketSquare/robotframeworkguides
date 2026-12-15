@@ -18,7 +18,7 @@ Check the release notes before you decide.
 | | AppiumLibrary | Your own library on Appium | Your own library on Mobilewright | Mobilewright's own test runner |
 | --- | --- | --- | --- | --- |
 | **What it is** | Ready-made Robot Framework library | Keywords you write on top of the Appium Python client | Keywords you write on top of Mobilewright or `mobilecli` | TypeScript framework in the style of Playwright |
-| **Version checked** | 3.2.1 | Appium Python client 6.7.0 | Mobilewright 1.0.1 | 1.0.1 |
+| **Version checked** | 3.2.1 | Appium Python client 6.7.0 | Mobilewright 1.1.0 | 1.1.0 |
 | **Writes tests in** | Robot Framework | Robot Framework | Robot Framework | TypeScript or JavaScript |
 | **Talks to the device through** | Appium server and its drivers | Appium server and its drivers | `mobilecli` | `mobilecli` |
 | **Android and iOS** | Yes | Yes | Yes | Yes |
@@ -63,7 +63,7 @@ keywords on top of it, as the [Stable tests](stable_tests.md) page describes.
 doesn't use Appium: it controls devices through its own tool,
 [mobilecli](https://github.com/mobile-next/mobilecli).
 
-Checked in version **1.0.1** (released December 2026, a few days after 1.0.0):
+Checked in version **1.1.0** (released December 2026, a week after 1.0.0):
 
 - **Locators wait automatically** and assertions retry, as in Playwright.
 - **No element handles.** Locators are looked up again on every action, so the stale element
