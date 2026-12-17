@@ -220,13 +220,14 @@ Things to know per platform:
 
 - **Android** shows the dialog as a screen of another app, so you can find its buttons with the
   [Inspector](locators_and_inspector.mdx#looking-inside-the-app-with-the-appium-inspector). The IDs differ
-  per question (location has "While using the app" instead of "Allow") and can differ per Android version
-  and manufacturer. They don't depend on the language.
+  per question: location has "While using the app" instead of "Allow", and photos have "Allow limited
+  access" and "Allow all" since Android 14. That is why `Allow All Photos` is a keyword of its own. The IDs
+  can also differ per Android version and manufacturer, but they don't depend on the language.
 - **iOS** often leaves the dialog out of the element tree: you see it in the screenshot, but no
   locator finds it. `Click Alert Button` does reach it. It needs the exact text on the button,
   which follows the **language of the device**, and Apple writes "Don’t" with a curly apostrophe. The
-  text also depends on the question: the dialog for photos can have other buttons than the one for
-  notifications. Read it from the screenshot, and pass it to `Answer iOS Alert`.
+  text also depends on the question and the iOS version, so check it in the screenshot, above all for
+  photos, and change it in the keyword if yours is different.
 
 Test the answer "no" as well. Many teams only ever tap **Allow**, while an app that keeps asking, or
 that shows an empty screen without an explanation, is a common complaint. After a "no", the system may

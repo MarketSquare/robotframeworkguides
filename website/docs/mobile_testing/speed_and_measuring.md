@@ -92,7 +92,10 @@ also need the build to be signed; see
 Before the driver looks for or uses an element, it waits until the app has finished drawing. That makes tests
 more stable: a tap doesn't land on a button that is still moving. But some screens never finish. A
 spinner, a carousel that moves by itself or a looping video keeps the app busy, and the driver then
-waits for its maximum: **10 seconds** by default on both platforms, for each step.
+waits for its maximum: **10 seconds** by default on both platforms.
+
+One keyword can wait for that maximum several times. On an Android emulator with an animation that never
+ended, one `Click Element` took 40 seconds: 10 to find the element, and 30 to tap it.
 
 You recognise it by a screen where everything is slow, while the same keywords are fast on the next
 screen. No locator fixes that. In order of preference:
