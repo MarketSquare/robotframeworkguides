@@ -154,7 +154,10 @@ refreshes. A test that creates the data afterwards fails on a note that does exi
 Some data is only on the phone, such as drafts and notes written offline. You can't prepare or clean
 that through the backend; clear the app's data for those tests.
 
-For the API keywords themselves, see [RequestsLibrary](../different_libraries/requests.md).
+RequestsLibrary writes the headers of every request to `log.html`, and so also the token in `API_HEADERS`.
+Use a token that only works in the test environment, and see
+[Keep secrets out of the log](../api_testing/requests_and_responses.mdx#keep-secrets-out-of-the-log). The rest of
+the [API Testing](../api_testing/overview.mdx) guide shows how to build API keywords like these.
 
 ## Platform, environment and build
 

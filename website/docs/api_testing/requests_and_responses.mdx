@@ -1,0 +1,410 @@
+---
+sidebar_label: Requests and responses
+title: Requests and responses
+sidebar_position: 4
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import BookingSchema from 'booking.txt!=!!!raw-loader!/code-examples/api_testing/schemas/booking.json';
+import JsonSchemaLibrary from '!!raw-loader!/code-examples/api_testing/libraries/JsonSchema.py';
+
+{/* `booking.txt!=!` makes the bundler treat the schema as text. Without it, the build parses the .json file as JSON and fails. */}
+
+This page covers what goes into a request (sessions, headers, parameters, bodies and
+authentication), how to check what comes back, and how to test what the API must refuse. The examples use
+[RequestsLibrary](choosing_a_library.md#requestslibrary) and
+[Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html).
+
+## Sessions
+
+A session holds everything that is the same for a series of requests: the base URL, headers,
+cookies, authentication and timeouts. Create it once, usually in the suite setup, and refer to it
+by its alias:
+
+```robotframework
+*** Settings ***
+Library    RequestsLibrary
+
+Suite Setup       Create Session    booker    https://restful-booker.herokuapp.com
+...                   verify=${True}    timeout=10
+Suite Teardown    Delete All Sessions
+```
+
+- **`verify=${True}`** turns on TLS certificate checks, which are off by default in
+  RequestsLibrary. Use the path to a CA bundle instead of `${True}` when your test environment
+  uses certificates of your own company.
+- **`timeout=10`** stops waiting when the server doesn't answer for 10 seconds. Without it, a request
+  to a server that hangs waits forever, and so does your pipeline.
+
+Use `Update Session` to change headers or cookies of an existing session, for example after a
+login.
+
+:::caution[Timeout and cookies apply to all sessions]
+In RequestsLibrary 0.9.7, `timeout=` and `cookies=` of `Create Session` are not stored with the
+session: they are library-wide, and the last `Create Session` wins. Cookies given there are sent
+with the requests of **every** session, so a login cookie can end up in requests that should be
+anonymous.
+
+- Use the same `timeout` for every session, or pass `timeout=` to a single request.
+- Add cookies with `Update Session` after `Create Session`. Those are stored with that session only.
+:::
+
+### Timeouts and retries
+
+A timeout counts **per attempt**, and RequestsLibrary doesn't give up after the first one. By default
+it tries a request up to three more times:
+
+| What went wrong | What is tried again |
+| --- | --- |
+| No connection, for example because it was refused | Every request, `POST` included. The server never received it, so this is safe. |
+| No answer in time, or the connection broke off | `GET`, `PUT`, `DELETE`, `HEAD`, `OPTIONS` and `TRACE`. Not `POST` and `PATCH`, because the server may have handled them already. |
+| An error status | `413`, `429` and `503`, if the response has a `Retry-After` header: the library waits that long, and then tries the request again, except for `POST` and `PATCH`. Other statuses only if you list them in `retry_status_list`. |
+
+This has three effects on your tests:
+
+- **A hanging server takes longer than the timeout.** With `timeout=10`, a `GET` can take more than 40
+  seconds to fail.
+- **A slow `DELETE` can fail although it worked.** The server deletes the record, but answers too late.
+  The second attempt then gets `404`, because the record is already gone.
+- **A test of the rate limit is slow.** The API answers `429` with `Retry-After: 60`, and a `GET` then waits a
+  minute before each new attempt. Those attempts count for the limit too.
+
+A retry after a connection problem or a timeout is logged as a warning that starts with `Retrying`. A retry
+because of a status is only logged on level `DEBUG`. Pass `max_retries=0` to `Create Session` when a request must
+not be sent twice, when you want to fail fast, or when you test a rate limit.
+
+## Headers, parameters and bodies
+
+Pass headers, query parameters and bodies as dictionaries:
+
+```robotframework
+*** Test Cases ***
+Find Bookings By Name
+    VAR    &{params}    firstname=Ada    lastname=Lovelace
+    ${response}    GET On Session    booker    /booking    params=${params}
+    # Sends GET /booking?firstname=Ada&lastname=Lovelace
+
+Create A Booking
+    VAR    &{headers}    Accept=application/json
+    VAR    &{dates}      checkin=2027-03-01    checkout=2027-03-05
+    VAR    &{booking}    firstname=Ada    lastname=Lovelace    totalprice=${420}
+    ...                  depositpaid=${True}    bookingdates=${dates}
+    ${response}    POST On Session    booker    /booking    json=${booking}    headers=${headers}
+```
+
+| Argument | Sends |
+| --- | --- |
+| `params=` | Query parameters, encoded in the URL. |
+| `json=` | A JSON body, with `Content-Type: application/json`. |
+| `data=` | A form body (`application/x-www-form-urlencoded`) from a dictionary, or raw text or bytes. |
+| `files=` | A `multipart/form-data` upload. |
+| `headers=` | Extra headers for this request, on top of the session's headers. |
+
+Mind the types in a JSON body. `totalprice=420` sends the text `"420"`; `totalprice=${420}` sends
+the number `420`. The same goes for `${True}`, `${False}` and `${None}`, which become `true`,
+`false` and `null`.
+
+## Authentication
+
+APIs log you in in different ways. The common ones are below; the snippets read `${API_URL}`,
+`${API_USER}` and `${API_PASSWORD}` from variables you set for your environment, as
+[Suite design](suite_design.mdx#settings-per-environment) describes.
+
+**Basic authentication:** give the session a username and password.
+
+```robotframework
+*** Keywords ***
+Connect With Basic Authentication
+    # VAR logs its value, so turn logging off while the password is in it.
+    Set Log Level    NONE
+    VAR    @{auth}    ${API_USER}    ${API_PASSWORD.value}
+    Create Session    api    ${API_URL}    auth=${auth}    verify=${True}    timeout=10
+    [Teardown]    Reset Log Level
+```
+
+`${API_PASSWORD}` is a [secret variable](#keep-secrets-out-of-the-log), so use its `.value` here. Without
+it, the API receives the text `<secret>` as the password, and refuses the login.
+
+:::caution[Basic authentication puts the password in every request]
+The `Authorization` header holds the user name and password in base64, which anyone can decode.
+RequestsLibrary logs that header with every request. Use an account that can only reach test data, and
+treat the logs as sensitive. If the API also offers tokens, use those: they expire.
+:::
+
+**A token in a header:** log in once, then add the token to the session.
+
+```robotframework
+${response}    POST On Session    api    /login    json=${credentials}
+VAR    &{headers}    Authorization=Bearer ${response.json()}[access_token]
+Update Session    api    headers=${headers}
+```
+
+An **OAuth 2.0** token endpoint expects a form instead of JSON. Use `data=${form}` instead of `json=`, with fields such
+as `grant_type=client_credentials`, `client_id` and `client_secret`. Keep that request
+[out of the log](#keep-secrets-out-of-the-log) in the same way.
+
+**A token in a cookie:** the same, with `Update Session    api    cookies=${cookies}`. Restful
+Booker works this way; the [Suite design](suite_design.mdx) example shows the whole login keyword.
+
+Log in once per suite, in the suite setup, not before every test. It is faster, and many APIs
+limit how often you can log in. In a long run, the token can expire:
+[Suite design](suite_design.mdx#tokens-that-expire-during-the-run) shows how to handle that.
+
+:::tip[Check that the login worked]
+Restful Booker answers a wrong password with `200 OK` and the body
+`{"reason": "Bad credentials"}`. A login keyword that only checks the status would carry on
+without a token, and every later test would fail with a confusing `403`. Check that the token is
+there, and fail the login keyword with a clear message if it isn't.
+:::
+
+## Keep secrets out of the log
+
+Robot Framework logs the value of every variable it sets, and RequestsLibrary logs the headers
+and body of every request and response. A password or token used in a test ends up in
+`output.xml` and `log.html`, which are often kept as CI artifacts and shared widely.
+
+- **Don't put real credentials in `.robot` files.** Read them from environment variables, with
+  `%{API_PASSWORD}`. In CI, use the secret store of your CI system.
+- **Mark passwords as secret.** Since Robot Framework 7.4, a variable of type `Secret` is logged
+  as `<secret>`. Secrets can't be written in the test data; they come from an environment
+  variable or the command line:
+
+  ```robotframework
+  *** Variables ***
+  ${API_PASSWORD: Secret}    %{API_PASSWORD}
+  ```
+
+  A library gets the real value through `${API_PASSWORD.value}`, and RequestsLibrary logs what it
+  sends, so the login request needs the next step too.
+
+  On the command line, write the type as well: `--variable "API_PASSWORD: Secret:the-password"`. Without it the
+  value is plain text, and `.value` fails. Other users of the same computer may be able to see your command, so
+  an environment variable is safer.
+- **Turn logging off around the login.** Set the log level to `NONE` for the login, and reset it
+  in the keyword's teardown, so it is reset even when the login fails:
+
+  ```robotframework
+  *** Keywords ***
+  Log In
+      Set Log Level    NONE
+      VAR    &{credentials}    username=${API_USER}    password=${API_PASSWORD.value}
+      ${response}    POST On Session    api    /login    json=${credentials}
+      Dictionary Should Contain Key    ${response.json()}    access_token    msg=Login failed: no token
+      VAR    &{headers}    Authorization=Bearer ${response.json()}[access_token]
+      Update Session    api    headers=${headers}
+      [Teardown]    Reset Log Level
+  ```
+
+  `Dictionary Should Contain Key` is in the Collections library. Keep the failure message free of the
+  response, which may contain the token.
+
+- **Tokens still show up** in the headers of later requests. Use short-lived tokens for test
+  accounts that can only reach test data, and treat logs from runs against shared environments
+  as sensitive.
+
+## Check the status
+
+The `... On Session` keywords fail on any `4xx` or `5xx` response. That makes errors visible
+without extra code, and gives you three ways to check the status:
+
+```robotframework
+# Any success status passes; an error status fails the keyword.
+GET On Session    booker    /booking/${id}
+
+# Exactly this status passes; anything else fails.
+GET On Session    booker    /booking/${id}    expected_status=404
+
+# The keyword doesn't check; you do.
+${response}    GET On Session    booker    /booking/${id}    expected_status=any
+Status Should Be    404    ${response}
+```
+
+Be explicit when the exact status matters, such as `201` after creating something, or `404`
+after deleting it. `expected_status=any` is for when the test needs to look at the response
+before deciding.
+
+## Check the body
+
+The status says the server answered; the body says whether it answered correctly. Get the body
+with `${response.json()}` and check the fields that matter for the test:
+
+```robotframework
+VAR    ${booking}    ${response.json()}
+Should Be Equal    ${booking}[lastname]    Lovelace
+Should Be Equal    ${booking}[totalprice]    ${420}
+Should Be Equal    ${booking}[bookingdates][checkin]    2027-03-01
+```
+
+A few habits make these checks better:
+
+- **Check what the test is about.** A test for changing the price checks the price. Checking
+  every field in every test makes tests break for reasons unrelated to what they test.
+- **Compare part of a dictionary** with `Dictionary Should Contain Sub Dictionary` from
+  [Collections](https://robotframework.org/robotframework/latest/libraries/Collections.html), when
+  several fields matter and the rest doesn't.
+- **Compare with the right types.** JSON numbers become Python numbers, so write the expected value as a
+  number too: `${420}`. `Should Be Equal As Integers` converts both values first, so it also accepts the text
+  `"420"`, and even `420.75`.
+- **Don't compare generated values** such as ids and timestamps with fixed values. Check that they
+  are there and have the right form instead.
+- **Check headers when they are part of the contract,** such as `Content-Type`, `Location` after
+  a create, or caching headers: `${response.headers}[Content-Type]`.
+
+## Check the shape with a schema
+
+Field checks tell you that the values are right. A [JSON Schema](https://json-schema.org/) tells
+you that the **shape** is right: which fields must be there, and what type each one has. One schema
+check per response catches a renamed field, a number that became a string, or a field that went
+missing, in every test that reads that response.
+
+A schema for a Restful Booker booking:
+
+<CodeBlock language="json" title="schemas/booking.json">{BookingSchema}</CodeBlock>
+
+RequestsLibrary has no schema keyword, but a small Python library adds one on top of the
+[jsonschema](https://python-jsonschema.readthedocs.io/) package (`pip install "jsonschema[format]"`). It
+reports every problem at once, instead of only the first. Each method marked with `@keyword` becomes
+a keyword: `validate_json` is used as `Validate Json`.
+
+<CodeBlock language="python" title="libraries/JsonSchema.py">{JsonSchemaLibrary}</CodeBlock>
+
+```robotframework
+*** Settings ***
+Library    libraries/JsonSchema.py
+
+*** Keywords ***
+Get Booking
+    [Arguments]    ${id}
+    ${response}    GET On Session    booker    /booking/${id}
+    Validate Json    ${response.json()}    ${CURDIR}/schemas/booking.json
+    RETURN    ${response.json()}
+```
+
+A response with the wrong shape fails with a list of what's wrong:
+
+```text
+JSON does not match booking.json:
+- (root): 'lastname' is a required property
+- firstname: 1 is not of type 'string'
+- totalprice: 'abc' is not of type 'integer'
+```
+
+Three details matter. `check_schema` fails straight away on a schema with a mistake in
+it, instead of in the middle of a test. And `format_checker` makes formats such as `"format": "date"`
+count: without it, the `jsonschema` package treats a format as a note, and `"2027-13-45"` would pass
+as a date. The `[format]` in the `pip install` command adds the packages that some formats need. If they
+are missing, `date-time` and `uri` are skipped without a warning, and any text passes.
+
+A schema only notices that a field is missing or renamed if the field is in `required`. In the schema above,
+`additionalneeds` can disappear without a failure. Extra fields pass too, unless you set
+`"additionalProperties": false`. Do that where an extra field could leak data, such as a password hash.
+
+Put the schema check in the keyword that calls the endpoint, as above, so every test that uses the
+endpoint checks the shape without thinking about it. If the API has an OpenAPI description, the
+schemas are already in it; the [spec-driven libraries](choosing_a_library.md#spec-driven-libraries)
+use them directly.
+
+Download the library and schema from [here](pathname:///code-examples/api_testing/libraries/JsonSchema.py)
+and [here](pathname:///code-examples/api_testing/schemas/booking.json).
+
+## Find something in a long list
+
+Most APIs return a long list in pages, for example 20 orders at a time. A test that looks for its own
+order in `GET /orders` then works on an empty test environment, and fails once there are more than 20
+orders. The opposite is worse: "the deleted order is not in the list" passes, because the order was on
+page 2 all along.
+
+- **Ask for the record itself** when you can: `GET /orders/${id}`.
+- **Use a filter** if the API has one, such as `GET /orders?email=...` with an address that only this
+  test uses.
+- **Otherwise, go through all pages.** Names such as `page` and `size` differ per API, and some APIs
+  return a link to the next page instead:
+
+```robotframework
+*** Keywords ***
+Order Should Not Be In The List
+    [Arguments]    ${id}
+    FOR    ${page}    IN RANGE    1    100
+        VAR    &{params}    page=${page}    size=100
+        ${response}    GET On Session    api    /orders    params=${params}
+        VAR    ${orders}    ${response.json()}
+        IF    not $orders    RETURN
+        Should Be True    $id not in [order['id'] for order in $orders]    Order ${id} is on page ${page}
+    END
+    Fail    The list has more pages than expected.
+```
+
+Test the paging itself too: the last page, a page after the last one, and a size of `0`.
+
+## Check what the API must refuse
+
+An app only sends what its screens allow. An API gets requests from anyone, so it has to check everything
+itself. These tests are hard to do through a UI, and cheap here.
+
+### Invalid input
+
+Send a valid request with one field changed, so you know which field caused the error. With a
+[test template](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#test-templates),
+each case is one line, and one failing line doesn't stop the others:
+
+```robotframework
+*** Test Cases ***
+Invalid Order Is Refused
+    [Template]    Order Should Be Refused
+    quantity    ${0}
+    quantity    ${-1}
+    quantity    two
+    quantity    ${None}
+    email       not-an-address
+
+*** Keywords ***
+Order Should Be Refused
+    [Arguments]    ${field}    ${value}
+    VAR    &{order}    product=tea    quantity=${1}    email=ada@example.com
+    Set To Dictionary    ${order}    ${field}    ${value}
+    ${response}    POST On Session    api    /orders    json=${order}    expected_status=400
+    Should Contain    ${response.text}    ${field}
+```
+
+Some APIs answer `422` instead of `400`. Some use both: `400` for a body they can't read, and
+`422` for a value that isn't allowed. Check what the API's documentation promises. A `500`
+is a bug: the API didn't expect this input. The last line checks that the error names the field, because
+that is what the developer of an app needs.
+
+### Other people's data
+
+A common and serious API bug: you are logged in, change the id in the URL, and get someone else's order. A
+UI test doesn't find it, because the UI only shows your own ids. Log in as two users, each with a session
+of its own:
+
+```robotframework
+*** Test Cases ***
+User Cannot Read The Order Of Someone Else
+    ${id}    Create Order    session=ada
+    GET On Session    ada      /orders/${id}    expected_status=200
+    GET On Session    grace    /orders/${id}    expected_status=404
+```
+
+The first request matters: it shows that the order exists, so the `404` really means "not yours". Do the same
+for changing and deleting, and check afterwards that the order is still the same.
+
+| Status | Meaning |
+| --- | --- |
+| `401 Unauthorized` | The API doesn't know who you are: no token, or one that expired. |
+| `403 Forbidden` | The API knows you, but you aren't allowed to do this. |
+| `404 Not Found` | Also used instead of `403`, to avoid telling you that the record exists. |
+
+:::caution[Make sure you really are two users]
+Cookies passed to `Create Session` are sent with [every session](#sessions). Both sessions are then the same
+user, and this test tells you nothing. Use `Update Session` for login cookies.
+:::
+
+## Checklist for a new test
+
+- [ ] The test checks the body, not only the status.
+- [ ] The status is explicit where it matters, such as `201` or `404`.
+- [ ] Numbers and booleans in a JSON body are real ones: `${420}`, not `420`.
+- [ ] The response is checked against a schema, in the keyword that calls the endpoint.
+- [ ] There is a test for what must be refused: invalid input, no login, another user's data.
+- [ ] TLS checks are on (`verify=${True}`), and there is a timeout.
+- [ ] No password in `log.html`. Search for it after the first run.
