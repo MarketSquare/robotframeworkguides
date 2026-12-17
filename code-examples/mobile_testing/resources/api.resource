@@ -5,6 +5,7 @@ Library     RequestsLibrary
 *** Keywords ***
 Connect To API
     Create Session    pocketnotes    ${API_URL}    headers=&{API_HEADERS}
+    ...    verify=${True}    timeout=10
 
 Create Note Via API
     [Arguments]    ${title}    ${body}=${EMPTY}
