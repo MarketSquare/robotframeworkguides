@@ -54,6 +54,36 @@ The keyword layer is the one place that knows:
 Keywords return plain values, such as an id or a dictionary, not response objects. That keeps HTTP
 details out of the tests.
 
+### Tokens that expire during the run
+
+Many APIs give out tokens that are valid for 5 to 60 minutes. A suite that takes longer passes on your
+machine, where you run a few tests, and fails in the nightly run: from one moment on, every test gets
+`401`. Log in again **before** the token expires. The login response usually says how long it is valid, in
+seconds:
+
+```robotframework
+*** Variables ***
+${TOKEN_VALID_UNTIL}    ${0}
+
+*** Keywords ***
+Log In If Needed
+    # A minute early, so the token doesn't expire halfway through a test.
+    IF    time.time() > $TOKEN_VALID_UNTIL - 60    Log In
+
+Log In
+    Set Log Level    NONE
+    VAR    &{credentials}    username=${API_USER}    password=${API_PASSWORD.value}
+    ${response}    POST On Session    api    /login    json=${credentials}
+    Dictionary Should Contain Key    ${response.json()}    access_token    msg=Login failed: no token
+    VAR    &{headers}    Authorization=Bearer ${response.json()}[access_token]
+    Update Session    api    headers=${headers}
+    VAR    ${TOKEN_VALID_UNTIL}    ${{ time.time() + $response.json()['expires_in'] }}    scope=SUITE
+    [Teardown]    Reset Log Level
+```
+
+Use `Log In If Needed` in the `Test Setup`. Don't log in again whenever a request gets `401`: that also hides an
+API that refuses tokens it should accept.
+
 ## Tests that own their data
 
 The most common cause of flaky API tests is shared data: a test reads a record another test

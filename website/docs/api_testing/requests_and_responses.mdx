@@ -11,7 +11,7 @@ import JsonSchemaLibrary from '!!raw-loader!/code-examples/api_testing/libraries
 {/* `booking.txt!=!` makes the bundler treat the schema as text. Without it, the build parses the .json file as JSON and fails. */}
 
 This page covers what goes into a request (sessions, headers, parameters, bodies and
-authentication) and how to check what comes back. The examples use
+authentication), how to check what comes back, and how to test what the API must refuse. The examples use
 [RequestsLibrary](choosing_a_library.md#requestslibrary) and
 [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html).
 
@@ -140,8 +140,8 @@ Update Session    api    headers=${headers}
 Booker works this way; the [Suite design](suite_design.mdx) example shows the whole login keyword.
 
 Log in once per suite, in the suite setup, not before every test. It is faster, and many APIs
-limit how often you can log in. If tokens expire during a long run, the login keyword is the one
-place to handle that.
+limit how often you can log in. In a long run, the token can expire:
+[Suite design](suite_design.mdx#tokens-that-expire-during-the-run) shows how to handle that.
 
 :::tip[Check that the login worked]
 Restful Booker answers a wrong password with `200 OK` and the body
@@ -292,11 +292,103 @@ use them directly.
 Download the library and schema from [here](/code-examples/api_testing/libraries/JsonSchema.py)
 and [here](/code-examples/api_testing/schemas/booking.json).
 
+## Find something in a long list
+
+Most APIs return a long list in pages, for example 20 orders at a time. A test that looks for its own
+order in `GET /orders` then works on an empty test environment, and fails once there are more than 20
+orders. The opposite is worse: "the deleted order is not in the list" passes, because the order was on
+page 2 all along.
+
+- **Ask for the record itself** when you can: `GET /orders/${id}`.
+- **Use a filter** if the API has one, such as `GET /orders?email=...` with an address that only this
+  test uses.
+- **Otherwise, go through all pages.** Names such as `page` and `size` differ per API, and some APIs
+  return a link to the next page instead:
+
+```robotframework
+*** Keywords ***
+Order Should Not Be In The List
+    [Arguments]    ${id}
+    FOR    ${page}    IN RANGE    1    100
+        VAR    &{params}    page=${page}    size=100
+        ${response}    GET On Session    api    /orders    params=${params}
+        VAR    ${orders}    ${response.json()}
+        IF    not $orders    RETURN
+        Should Be True    $id not in [order['id'] for order in $orders]    Order ${id} is on page ${page}
+    END
+    Fail    The list has more pages than expected.
+```
+
+Test the paging itself too: the last page, a page after the last one, and a size of `0`.
+
+## Check what the API must refuse
+
+An app only sends what its screens allow. An API gets requests from anyone, so it has to check everything
+itself. These tests are hard to do through a UI, and cheap here.
+
+### Invalid input
+
+Send a valid request with one field changed, so you know which field caused the error. With a
+[test template](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#test-templates),
+each case is one line, and one failing line doesn't stop the others:
+
+```robotframework
+*** Test Cases ***
+Invalid Order Is Refused
+    [Template]    Order Should Be Refused
+    quantity    ${0}
+    quantity    ${-1}
+    quantity    two
+    quantity    ${None}
+    email       not-an-address
+
+*** Keywords ***
+Order Should Be Refused
+    [Arguments]    ${field}    ${value}
+    VAR    &{order}    product=tea    quantity=${1}    email=ada@example.com
+    Set To Dictionary    ${order}    ${field}    ${value}
+    ${response}    POST On Session    api    /orders    json=${order}    expected_status=400
+    Should Contain    ${response.text}    ${field}
+```
+
+Some APIs answer `422` instead of `400`. Both are fine, as long as the API always uses the same one. A `500`
+is a bug: the API didn't expect this input. The last line checks that the error names the field, because
+that is what the developer of an app needs.
+
+### Other people's data
+
+A common and serious API bug: you are logged in, change the id in the URL, and get someone else's order. A
+UI test doesn't find it, because the UI only shows your own ids. Log in as two users, each with a session
+of its own:
+
+```robotframework
+*** Test Cases ***
+User Cannot Read The Order Of Someone Else
+    ${id}    Create Order    session=ada
+    GET On Session    ada      /orders/${id}    expected_status=200
+    GET On Session    grace    /orders/${id}    expected_status=404
+```
+
+The first request matters: it shows that the order exists, so the `404` really means "not yours". Do the same
+for changing and deleting, and check afterwards that the order is still the same.
+
+| Status | Meaning |
+| --- | --- |
+| `401 Unauthorized` | The API doesn't know who you are: no token, or one that expired. |
+| `403 Forbidden` | The API knows you, but you aren't allowed to do this. |
+| `404 Not Found` | Also used instead of `403`, to avoid telling you that the record exists. |
+
+:::caution[Make sure you really are two users]
+Cookies passed to `Create Session` are sent with [every session](#sessions). Both sessions are then the same
+user, and this test tells you nothing. Use `Update Session` for login cookies.
+:::
+
 ## Checklist for a new test
 
 - [ ] The test checks the body, not only the status.
 - [ ] The status is explicit where it matters, such as `201` or `404`.
 - [ ] Numbers and booleans in a JSON body are real ones: `${420}`, not `420`.
 - [ ] The response is checked against a schema, in the keyword that calls the endpoint.
+- [ ] There is a test for what must be refused: invalid input, no login, another user's data.
 - [ ] TLS checks are on (`verify=${True}`), and there is a timeout.
 - [ ] No password in `log.html`. Search for it after the first run.
