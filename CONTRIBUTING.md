@@ -116,6 +116,14 @@ Download the example from [here](/code-examples/<topic>/example.robot).
 
 If the example needs setup beyond `pip install`, such as `rfbrowser init` for Browser library, say so on the page.
 
+Some examples can't run for everyone, because they need a device or an app that readers don't have, as in mobile testing. Those are the exception, and only fine when there is no practical alternative, such as a public demo app or practice API:
+
+- Check them with `robot --dryrun`. This finds missing keywords and wrong arguments, but doesn't show that the example works.
+- Say on the page what the example needs, and that it can't be run as it is.
+- Say in the pull request what you did and didn't run, and on which device or platform.
+
+This exception is not for examples that need a paid account or licence, see [Commercial tools and services](#commercial-tools-and-services).
+
 ## Tools and services
 
 ### What the guides cover
@@ -204,7 +212,7 @@ It helps reviewers check the content for neutrality.
 
 - Keep one topic per pull request.
 - Describe what changed and why. Link the issue if there is one; a small fix doesn't need one.
-- Make sure `npm run build` passes and your examples run.
+- Make sure `npm run build` passes and your examples run, or follow the exception under [Code examples](#code-examples).
 - Add screenshots for visual changes.
 
 We review pull requests in our free time, so a review can take a while. If nothing happens for two weeks, a friendly comment on the pull request helps.
