@@ -109,10 +109,12 @@ Put an example longer than a few lines in `website/static/code-examples/<topic>/
 import CodeBlock from '@theme/CodeBlock';
 import Source from '!!raw-loader!/code-examples/<topic>/example.robot';
 
-Download the example from [here](/code-examples/<topic>/example.robot).
+Download the example from [here](pathname:///code-examples/<topic>/example.robot).
 
 <CodeBlock language="robotframework">{Source}</CodeBlock>
 ```
+
+Keep `pathname://` in the download link. Without it, the site adds a code to the file name, and an example of several files doesn't run after downloading. The build doesn't check these links, so click them in `npm run serve`.
 
 If the example needs setup beyond `pip install`, such as `rfbrowser init` for Browser library, say so on the page.
 
