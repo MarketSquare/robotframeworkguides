@@ -202,12 +202,9 @@ Open Application    ${APPIUM_URL}    platformName=Android    automationName=UiAu
 
 # iOS, simulators only: set each permission
 Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
-...    bundleId=${APP_ID}    noReset=${True}    &{DEVICE}
+...    bundleId=${APP_ID}    &{DEVICE}
 ...    permissions={"${APP_ID}": {"photos": "yes"}}
 ```
-
-For some permissions, the iOS driver needs the tool
-[applesimutils](https://github.com/wix/AppleSimulatorUtils) on the Mac.
 
 For iOS there is also `autoAcceptAlerts=${True}`, which works on real devices too. Be careful with it:
 it accepts **every** alert, including one that your test should have noticed, such as "Delete this
@@ -227,12 +224,14 @@ Things to know per platform:
   and manufacturer. They don't depend on the language.
 - **iOS** often leaves the dialog out of the element tree: you see it in the screenshot, but no
   locator finds it. `Click Alert Button` does reach it. It needs the exact text on the button,
-  which follows the **language of the device**, and Apple writes "Don’t" with a curly apostrophe.
+  which follows the **language of the device**, and Apple writes "Don’t" with a curly apostrophe. The
+  text also depends on the question: the dialog for photos can have other buttons than the one for
+  notifications. Read it from the screenshot, and pass it to `Answer iOS Alert`.
 
 Test the answer "no" as well. Many teams only ever tap **Allow**, while an app that keeps asking, or
 that shows an empty screen without an explanation, is a common complaint. After a "no", the system may
 not ask again, so give each of these tests a clean start: clear the app's data on Android, and use
-`mobile: resetPermission` on iOS.
+`mobile: resetPermission` on iOS, for example `Execute Script    mobile: resetPermission    service=photos`.
 
 ```robot
 *** Test Cases ***
@@ -252,11 +251,14 @@ that a tester on a quiet emulator never sees.
 
 **Background.** `Background Application` sends the app to the background, waits, and brings it back.
 That is the friendly version: the system can also **stop** an app in the background when it needs
-memory. `Terminate Application` followed by `Activate Application` comes close to that. Agree with the product
+memory. `Terminate Application` followed by `Activate Application` is the stricter test: Android treats it as
+if the user closed the app, and doesn't restore the state of the screen. After stopping an app for memory,
+it does. Agree with the product
 owner what should survive: a saved note always, a half-written one perhaps not.
 
 **Rotation.** On Android, the system rebuilds the whole screen by default when the phone turns, and
-text that the app didn't keep is gone. In landscape there is also much less height, so a button can
+text that the app didn't keep is gone. Some apps handle the rotation themselves, as React Native apps do by
+default; there, look mainly at the layout. In landscape there is also much less height, so a button can
 end up under the keyboard or off the screen. That is why the test checks the save button too. On iOS,
 the screen only turns if the app supports it. Turn the device back in the teardown, or every later test
 runs in landscape.
@@ -283,9 +285,19 @@ when the network changes. Keep these tests in a suite of their own, so a lost se
 with it.
 :::
 
-On iOS there is no command for this, because Apple doesn't offer one. Simulate it outside the phone
-instead: let a proxy between the app and the backend drop the requests, or ask for a switch in the
-test build.
+An iOS **simulator** has no command for this. Simulate it outside the phone: let a proxy between the app
+and the backend drop the requests, or ask for a switch in the test build.
+
+On a **real iPhone** with iOS 18 or newer and a running
+[tunnel](environment_setup.mdx#or-use-a-real-device-1), the driver can drop all traffic:
+
+```robot
+Execute Script    mobile: enableConditionInducer
+...    conditionID=SlowNetworkCondition    profileID=SlowNetwork100PctLoss
+```
+
+Switch it off in the teardown with `Execute Script    mobile: disableConditionInducer`, and connect the
+iPhone with a cable.
 
 ### Opening the app from a link
 

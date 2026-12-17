@@ -10,7 +10,7 @@ Open PocketNotes
         ...    appPackage=${APP_ID}    settings[disableIdLocatorAutocompletion]=${True}    &{DEVICE}
     ELSE
         Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
-        ...    bundleId=${APP_ID}    noReset=${True}    &{DEVICE}
+        ...    bundleId=${APP_ID}    &{DEVICE}
     END
 
 Reset App To Note List

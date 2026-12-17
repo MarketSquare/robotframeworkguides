@@ -96,8 +96,8 @@ its login, its settings and its data between tests. You choose how much of that 
 | --- | --- | --- | --- |
 | **Navigate back** | Go to the start screen through the app, or a [deep link](gestures_keyboard_dialogs.mdx#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
 | **Restart the app** | `Terminate Application` + `Activate Application` | Starts again; login and data are kept | Fast |
-| **New session** | `Close Application` + `Open Application` | **Data is cleared by default**: logged out, with onboarding and permission dialogs back. With `noReset=${True}` everything is kept | Slow, often 10 seconds or more |
-| **Reinstall** | `fullReset=${True}` in `Open Application` | As on a new phone | Slowest; only to test the first start |
+| **New session** | `Close Application` + `Open Application` | **Data is cleared by default**: logged out, with onboarding and permission dialogs back. A real iPhone is the exception: there the data stays when you start the app by its ID. With `noReset=${True}` everything is kept | Slow, often 10 seconds or more |
+| **Reinstall** | `fullReset=${True}` together with `app=<build file>` in `Open Application` | As on a new phone. **On an iOS simulator this erases the whole simulator**, other apps included | Slowest; only to test the first start |
 
 The default of a new session surprises many people: a test that passes after a restart fails after a
 new session, because a welcome screen or a permission dialog is in the way.
@@ -109,9 +109,13 @@ A good pattern is a fast reset with a **check**, and a slow fallback when the ch
 <CodeBlock language="robotframework" title="resources/login.resource">{LoginResource}</CodeBlock>
 
 This opens an app that is already installed, as described in
-[Installing the build](environment_setup.mdx#installing-the-build). On iOS that needs
-`noReset=${True}`: without it, the driver resets the app before the session, which on a real
-device means that it is uninstalled.
+[Installing the build](environment_setup.mdx#installing-the-build). A new session then clears the
+app's data on Android and on an iOS simulator. On a real iPhone, the driver restarts the app but keeps
+its data; to start clean there, install the build again by passing it as `app`.
+
+Be careful with `noReset=${True}` on iOS. The driver then also leaves a running app as it is, so a new
+session doesn't help when the app is stuck. Add `forceAppLaunch=${True}` if you want to keep the data
+but restart the app.
 
 `&{DEVICE}` holds the capabilities that select a device. It comes from `common.resource`, shown
 [below](#platform-environment-and-build), and is what changes when you
@@ -222,12 +226,15 @@ Pabot's value sets hand out devices to workers, so no two workers use the same o
 ```ini title="devices.dat"
 [emulator-1]
 udid=emulator-5554
-system_port=8201
+port=8201
 
 [emulator-2]
 udid=emulator-5556
-system_port=8202
+port=8202
 ```
+
+For iOS, make a second file with the `udid` of each simulator, and a `port` from 8101 up. The keyword
+below uses the port for the right capability on each platform:
 
 <CodeBlock language="robotframework" title="resources/parallel.resource">{ParallelResource}</CodeBlock>
 
@@ -237,7 +244,7 @@ hold only one value set, and a second `Acquire Value Set` fails. Because the dev
 without reserving one again.
 
 ```bash
-pabot --pabotlib --resourcefile devices.dat --processes 2 tests
+pabot --pabotlib --resourcefile devices.dat --processes 2 --pythonpath resources tests
 ```
 
 Parallel tests also need **separate test data**: two workers that log in as the same user and delete each other's notes

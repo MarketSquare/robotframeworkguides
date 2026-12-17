@@ -60,8 +60,8 @@ launches your app. Three things make it cheaper:
 **Start fewer sessions.** Open the app once per suite, and restart it between tests within the same
 session. See [Bringing the app to a known state](suite_design.mdx#bringing-the-app-to-a-known-state).
 
-**Install the app once.** With `appium:app`, every session has to check the build, and sometimes
-installs it again. When many suites test the same build, [install it beforehand](environment_setup.mdx#installing-the-build)
+**Install the app once.** With `appium:app`, the driver installs the app again when the build changed
+(Android), or by default in every session (iOS). When many suites test the same build, [install it beforehand](environment_setup.mdx#installing-the-build)
 and start it by its ID.
 
 **Don't build WebDriverAgent on every machine (iOS).** On a machine that hasn't run iOS tests before,
@@ -79,10 +79,11 @@ Then tell the driver to use it:
 Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
 ...    usePreinstalledWDA=${True}
 ...    prebuiltWDAPath=/path/to/wda/WebDriverAgentRunner-Runner.app
-...    &{DEVICE}    bundleId=${APP_ID}    noReset=${True}
+...    &{DEVICE}    bundleId=${APP_ID}
 ```
 
-Download it again after you update the driver, because the two versions belong together. Real devices
+Download it again after you update the driver, because the two versions belong together. Remove the old
+folder first: the command stops if `--outdir` already exists. Real devices
 also need the build to be signed; see
 [Run Prebuilt WDA](https://appium.github.io/appium-xcuitest-driver/latest/guides/run-prebuilt-wda/).
 
@@ -108,7 +109,7 @@ Open Application    ${APPIUM_URL}    platformName=Android    automationName=UiAu
 
 # iOS: wait at most 1 second
 Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
-...    bundleId=${APP_ID}    noReset=${True}    settings[waitForIdleTimeout]=${1}    &{DEVICE}
+...    bundleId=${APP_ID}    settings[waitForIdleTimeout]=${1}    &{DEVICE}
 ```
 
 :::caution[Don't set it to 0]
@@ -195,7 +196,7 @@ device:
 
 ```bash
 for run in 1 2 3 4 5; do
-    robot --output results/pixel8-$run/output.xml -v PLATFORM:android tests/
+    robot --pythonpath resources --output results/pixel8-$run/output.xml -v PLATFORM:android tests/
     robotdashboard -o results/pixel8-$run/output.xml:android:pixel8 -d results/dashboard.db
 done
 ```

@@ -114,7 +114,7 @@ both platforms.
 | Keyword | Use it to |
 | --- | --- |
 | `Wait Until Element Is Visible` | Wait until an element is on screen before acting on it. |
-| `Wait Until Page Contains` | Wait until a text appears anywhere on screen. |
+| `Wait Until Page Contains` | Wait until a text appears anywhere in the page source. That includes text you typed into a field, and on iOS sometimes text outside the screen. |
 | `Wait Until Page Does Not Contain Element` | Wait until something is gone, such as a loading spinner or a dialog. |
 | `Element Text Should Be` | Check the text of one element. |
 | `Expect Element` | Check that an element is `visible`, `not visible`, `enabled` or `disabled`, retrying until a timeout. |
@@ -142,7 +142,7 @@ suite opened, which is handy in a `Suite Teardown`.
 | `Clear Text` | Empties a text field. Use it before `Input Text` when the field may already contain text. |
 | `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. Often fails on an iPhone: see [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx#the-keyboard-covers-the-screen). |
 | `Get Text` | Returns the text of an element, for checks of your own. |
-| `Swipe` / `Scroll Down` | Swipe between two points, or scroll until an element is found. |
+| `Swipe` / `Scroll Down` | Swipe between two points, or (on Android) scroll until an element is found. On iOS, `Scroll Down` scrolls only once; use `Scroll To` from [Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting) instead. |
 | `Go Back` | The Android back button. |
 | `Capture Page Screenshot` | Adds a screenshot to the log, for example at the end of a test. |
 | `Log Source` | Logs the current element tree. Useful when a locator doesn't match and you want to see what the screen contains. |

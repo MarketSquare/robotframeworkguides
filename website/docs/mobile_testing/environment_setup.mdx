@@ -37,8 +37,9 @@ WebDriverAgent that was built and installed beforehand. The driver documentation
 
 ## 1. Install the Appium server
 
-Appium is a Node.js program. Appium 4 needs **Node.js 22.22.2 or newer** (or 24.15+). Check
-your version with `node --version`, and install a newer one from [nodejs.org](https://nodejs.org)
+Appium is a Node.js program. Appium 4 needs **Node.js 22.22.2, 24.15 or 26**, or a later release of one of
+those; 23 and 25 don't work. The newest LTS version is the safest choice. Check
+your version with `node --version`, and install another one from [nodejs.org](https://nodejs.org)
 or with a version manager such as `nvm` if needed.
 
 ```bash
@@ -79,8 +80,14 @@ Start the server with:
 appium
 ```
 
-By default it listens on `http://127.0.0.1:4723`. Leave it running in its own terminal while
-you run tests.
+Your tests reach it at `http://127.0.0.1:4723`. Leave it running in its own terminal while you run
+tests.
+
+:::caution[Other computers can reach it too]
+By default, Appium accepts connections from your whole network, without a password. Anyone who can
+reach the port can control the connected devices. Start it with `appium --address 127.0.0.1` if only your
+own computer needs it.
+:::
 
 :::caution[No more `/wd/hub`]
 Older examples connect to `http://127.0.0.1:4723/wd/hub`. Since Appium 2 the server's base path
@@ -105,7 +112,16 @@ catches up.
 The easiest way is to install [Android Studio](https://developer.android.com/studio), which
 includes the SDK, the emulator and a bundled JDK. On a CI machine you can install only the
 [command line tools](https://developer.android.com/studio#command-line-tools-only) and use
-`sdkmanager` instead.
+`sdkmanager` instead:
+
+```bash
+sdkmanager --licenses
+sdkmanager "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" \
+    "system-images;android-36;google_apis;x86_64"
+avdmanager create avd -n Pixel_8_API_36 -d pixel_8 -k "system-images;android-36;google_apis;x86_64"
+```
+
+On Apple Silicon, use `arm64-v8a` instead of `x86_64`.
 
 Then tell Appium where the SDK and Java are, for example in `~/.bashrc` or `~/.zshrc`:
 
@@ -179,7 +195,9 @@ Real iPhones need extra work, because everything installed on them must be **sig
 
 - an Apple developer account, and the device registered in it,
 - a signing certificate and provisioning profile that cover the device,
+- the computer **trusted** by the iPhone: connect it with a cable and accept "Trust This Computer",
 - **Developer Mode** turned on on the iPhone (Settings → Privacy & Security),
+- **Enable UI Automation** turned on (Settings → Developer),
 - WebDriverAgent signed with your team. You pass your team ID with the `appium:xcodeOrgId`
   and `appium:xcodeSigningId` capabilities, or sign it once in Xcode. If your team can't sign
   the default bundle ID, choose your own with `appium:updatedWDABundleId`.
@@ -190,6 +208,13 @@ features and are expected to disappear. Start it before the tests and leave it r
 
 ```bash
 sudo appium driver run xcuitest tunnel-creation
+```
+
+`sudo` runs the command as another user, who may not find Node.js, Appium or the driver, for example when
+you installed Node.js with `nvm`. Then pass your own settings along:
+
+```bash
+sudo env "PATH=$PATH" "APPIUM_HOME=$HOME/.appium" appium driver run xcuitest tunnel-creation
 ```
 
 See [Remote XPC Tunnels](https://appium.github.io/appium-xcuitest-driver/latest/guides/remotexpc-tunnels-real-devices/)
@@ -308,7 +333,8 @@ are **case sensitive**: write `platformName`, not `PlatformName`.
 }
 ```
 
-`appium:udid` (from `xcrun simctl list` or `xcrun xctrace list devices`) selects a specific
+Use a `platformVersion` that `xcrun simctl list devices available` shows: a version that isn't installed
+doesn't work. `appium:udid` (from `xcrun simctl list` or `xcrun xctrace list devices`) selects a specific
 simulator or device.
 
 </TabItem>
@@ -358,9 +384,9 @@ Points to know before you start:
   steps. On older Windows versions, use a native emulator.
 - **Images are big**: several gigabytes, because they contain the SDK, the emulator and a
   system image. Build or pull them once and keep them.
-- **Mind the licence.** Android system images are covered by Google's SDK licence, which allows
-  using them but not redistributing them publicly. If you build your own image, keep it in a
-  private registry.
+- **Mind the licence.** Android system images fall under Google's
+  [SDK licence](https://developer.android.com/studio/terms), which restricts copying and redistributing
+  them. Check what it means for your organisation before you build or share an image of your own.
 - **Expose the Appium port** (`-p 4723:4723`), so your tests on the host connect to
   `http://127.0.0.1:4723` exactly as they would to a native setup. The suite then doesn't care
   which one it talks to.
@@ -370,7 +396,8 @@ Points to know before you start:
   `adb shell getprop sys.boot_completed` returns `1` before you start a session.
 
 Community images such as [docker-android](https://github.com/budtmo/docker-android) are a good
-starting point. There is no official Docker image for iOS simulators, because they need macOS.
+starting point. That one only starts Appium when you pass `-e APPIUM=true`, and in December 2026 it contains
+Appium 3, not 4. There is no official Docker image for iOS simulators, because they need macOS.
 
 ## When the setup doesn't work
 

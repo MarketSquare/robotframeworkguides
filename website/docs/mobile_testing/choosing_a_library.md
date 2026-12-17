@@ -45,9 +45,9 @@ Checked in version **3.2.1** (released December 2025):
   found, but if the app redraws the element while the wait checks it, the wait stops with a
   stale element error instead of trying again. This is the most common cause of flaky mobile
   tests; [Stable tests](stable_tests.mdx) shows how to handle it.
-- **Retrying assertions exist.** `Expect Element` and `Expect Text` check a state (visible,
-  not visible, enabled, disabled) and retry on any error until a timeout, stale elements
-  included.
+- **Retrying assertions exist.** `Expect Element` checks a state (visible, not visible, enabled,
+  disabled) and retries on any error until a timeout, stale elements included. `Expect Text` does the
+  same for a text, but only for visible and not visible.
 - **Element handles are possible.** `Get Webelements` returns live element objects. They go
   stale when the screen redraws, so storing them in variables is a common source of failures.
 - **`Input Text` sends keys to the field.** Whether existing text is replaced or kept depends

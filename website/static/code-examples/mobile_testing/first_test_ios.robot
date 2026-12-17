@@ -24,6 +24,8 @@ Create A Note
     Input Text      accessibility_id=editor-body     Milk, bread, coffee
     Click Element   accessibility_id=editor-save
 
+    # The title is also in the editor, so first make sure that the list is open.
+    Wait Until Element Is Visible    accessibility_id=note-list
     Wait Until Page Contains    Shopping list
 
 
