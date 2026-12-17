@@ -25,6 +25,16 @@ Robot Framework 7.4 or newer.
 An API test has fewer moving parts than a UI test. There is no browser or device: the test
 sends an HTTP request and checks the response.
 
+```mermaid
+flowchart LR
+    RF["Test suite"] --> LIB["API library"]
+    LIB --> CL["HTTP client"]
+    CL -- "request" --> GW["Load balancer<br/>or API gateway"]
+    GW -- "response" --> CL
+    GW <--> API["API<br/>under test"]
+    API <--> DB[("Database")]
+```
+
 | Layer | What it does |
 | --- | --- |
 | **Test suite** | Your `.robot` and `.resource` files: test cases and keywords in the language of the domain ("Create Booking", "Booking Should Not Exist"). |
@@ -52,7 +62,8 @@ the API itself. An expected status with the wrong body is a problem in the API, 
 If you have written UI tests, some things will feel familiar, and some are different:
 
 - **Tests are fast.** A request takes milliseconds, not seconds. You can afford many more
-  tests, and you can use the API to set up data for slower UI tests.
+  tests, and you can use the API to set up data for slower UI tests, as the
+  [mobile guide](../mobile_testing/suite_design.mdx#test-data-through-the-backend-not-the-ui) does.
 - **There is no screen to look at.** Everything the test knows comes from the response. A
   test that only checks the status code checks very little: the guide shows how to check the
   body, and how to use a schema (a description of which fields a response has, and of what type)

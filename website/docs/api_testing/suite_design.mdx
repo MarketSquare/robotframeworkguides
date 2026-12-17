@@ -39,6 +39,13 @@ example shows a larger layout.
 Tests should read as what they check, not as HTTP calls. Put every call to the API in a keyword,
 one keyword per operation, in a resource file. Tests use only those keywords:
 
+```mermaid
+flowchart TB
+    T["<b>Test case</b><br/>Price Of A Booking<br/>Can Be Changed"] --> K
+    K["<b>API keywords</b><br/>Create Booking<br/>Update Booking<br/>Booking Should Have Price"] --> L
+    L["<b>Library keywords</b><br/>POST On Session<br/>PUT On Session<br/>GET On Session"]
+```
+
 <CodeBlock language="robotframework" title="resources/booker_api.resource">{Resource}</CodeBlock>
 
 The keyword layer is the one place that knows:
