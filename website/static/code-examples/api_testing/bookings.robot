@@ -19,7 +19,7 @@ New Booking Can Be Read Back
 Price Of A Booking Can Be Changed
     ${changed}    Booking Data    totalprice=${500}
     Update Booking    ${BOOKING_ID}    ${changed}
-    Booking Should Have Price    ${BOOKING_ID}    500
+    Booking Should Have Price    ${BOOKING_ID}    ${500}
 
 Deleted Booking Is Gone
     VAR    ${id}    ${BOOKING_ID}
@@ -30,7 +30,7 @@ Deleted Booking Is Gone
 Booking Cannot Be Changed Without Login
     ${changed}    Booking Data    totalprice=${1}
     Change Without Login Should Be Refused    ${BOOKING_ID}    ${changed}
-    Booking Should Have Price    ${BOOKING_ID}    420
+    Booking Should Have Price    ${BOOKING_ID}    ${420}
 
 Booking Without Last Name Is Rejected
     [Documentation]    Restful Booker answers 500 instead of 400. Reported, not fixed yet.

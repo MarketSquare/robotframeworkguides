@@ -37,12 +37,12 @@ it is either too short, and the test is flaky, or too long, and the suite is slo
 
 ```robotframework
 Update Booking    ${BOOKING_ID}    ${changed}
-Wait Until Keyword Succeeds    10s    500ms    Booking Should Have Price    ${BOOKING_ID}    500
+Wait Until Keyword Succeeds    10s    500ms    Booking Should Have Price    ${BOOKING_ID}    ${500}
 ```
 
 `Wait Until Keyword Succeeds` runs the keyword again, every 500 milliseconds, until it passes or
 10 seconds are up. `Booking Should Have Price` is in the
-[example resource file](/code-examples/api_testing/resources/booker_api.resource). Only use this
+[example resource file](pathname:///code-examples/api_testing/resources/booker_api.resource). Only use this
 where the system is *meant* to be eventually consistent; elsewhere, a test that needs a retry
 has found a bug.
 
@@ -66,7 +66,8 @@ timeout, the retries and several sessions work together.
 as passed. The test no longer tells you that the service is unstable.
 
 **Fix.** Leave error statuses out of the retries. If you need one, for example `503` while a test
-environment restarts, keep the list short, and look at the `Retrying` warnings in the log.
+environment restarts, keep the list short, and run with `--loglevel DEBUG` to see these retries: they
+don't give a warning.
 
 ### Rate limits and an unstable environment
 
@@ -75,7 +76,9 @@ environment restarts, keep the list short, and look at the `Retrying` warnings i
 **Cause.** Usually not the code under test. Some APIs limit how many requests a client can send, and
 shared test environments are often small. `502` and `503` mostly come from the gateway in front of the API.
 
-**Fix.** Find out what the environment can take, and run fewer tests in parallel if needed. Start the run
+**Fix.** Find out what the environment can take, and run fewer tests in parallel if needed. A `GET`
+that suddenly takes many seconds can be waiting because the API asked for it with a `Retry-After` header: see
+[Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries). Start the run
 with a smoke test that fails clearly when the environment is down. That saves you from reading a hundred
 failures that all have the same cause.
 
@@ -97,8 +100,8 @@ API tests are fast per test, but a large suite still adds up. The biggest gains:
   ```
 
   Parallel runs are safe only when tests own their data. Every suite still runs its own suite
-  setup, so each one logs in. With `--testlevelsplit`, the suite setup runs once for every process
-  that runs tests of that suite. Check that the API allows that many logins and sessions for one
+  setup, so each one logs in. With `--testlevelsplit`, every test is a run of its own, so the suite
+  setup, with the login in it, runs for every test. Add `--chunk` to run it once per process. Check that the API allows that many logins and sessions for one
   user. The
   [parallel execution](../parallel.mdx) page has more on Pabot.
 

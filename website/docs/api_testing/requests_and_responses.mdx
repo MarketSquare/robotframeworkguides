@@ -58,17 +58,20 @@ it tries a request up to three more times:
 | --- | --- |
 | No connection, for example because it was refused | Every request, `POST` included. The server never received it, so this is safe. |
 | No answer in time, or the connection broke off | `GET`, `PUT`, `DELETE`, `HEAD`, `OPTIONS` and `TRACE`. Not `POST` and `PATCH`, because the server may have handled them already. |
-| An error status such as `503` | Nothing, unless you list the status in `retry_status_list`. |
+| An error status | `413`, `429` and `503`, if the response has a `Retry-After` header: the library waits that long, and then tries the request again, except for `POST` and `PATCH`. Other statuses only if you list them in `retry_status_list`. |
 
-This has two effects on your tests:
+This has three effects on your tests:
 
 - **A hanging server takes longer than the timeout.** With `timeout=10`, a `GET` can take more than 40
   seconds to fail.
 - **A slow `DELETE` can fail although it worked.** The server deletes the record, but answers too late.
   The second attempt then gets `404`, because the record is already gone.
+- **A test of the rate limit is slow.** The API answers `429` with `Retry-After: 60`, and a `GET` then waits a
+  minute before each new attempt. Those attempts count for the limit too.
 
-Every retry is logged as a warning that starts with `Retrying`. Pass `max_retries=0` to `Create Session`
-when a request must not be sent twice, or when you want to fail fast.
+A retry after a connection problem or a timeout is logged as a warning that starts with `Retrying`. A retry
+because of a status is only logged on level `DEBUG`. Pass `max_retries=0` to `Create Session` when a request must
+not be sent twice, when you want to fail fast, or when you test a rate limit.
 
 ## Headers, parameters and bodies
 
@@ -136,6 +139,10 @@ VAR    &{headers}    Authorization=Bearer ${response.json()}[access_token]
 Update Session    api    headers=${headers}
 ```
 
+An **OAuth 2.0** token endpoint expects a form instead of JSON. Use `data=${form}` instead of `json=`, with fields such
+as `grant_type=client_credentials`, `client_id` and `client_secret`. Keep that request
+[out of the log](#keep-secrets-out-of-the-log) in the same way.
+
 **A token in a cookie:** the same, with `Update Session    api    cookies=${cookies}`. Restful
 Booker works this way; the [Suite design](suite_design.mdx) example shows the whole login keyword.
 
@@ -157,8 +164,7 @@ and body of every request and response. A password or token used in a test ends 
 `output.xml` and `log.html`, which are often kept as CI artifacts and shared widely.
 
 - **Don't put real credentials in `.robot` files.** Read them from environment variables, with
-  `%{API_PASSWORD}`, or pass them on the command line with `--variable`. In CI, use the secret
-  store of your CI system.
+  `%{API_PASSWORD}`. In CI, use the secret store of your CI system.
 - **Mark passwords as secret.** Since Robot Framework 7.4, a variable of type `Secret` is logged
   as `<secret>`. Secrets can't be written in the test data; they come from an environment
   variable or the command line:
@@ -170,6 +176,10 @@ and body of every request and response. A password or token used in a test ends 
 
   A library gets the real value through `${API_PASSWORD.value}`, and RequestsLibrary logs what it
   sends, so the login request needs the next step too.
+
+  On the command line, write the type as well: `--variable "API_PASSWORD: Secret:the-password"`. Without it the
+  value is plain text, and `.value` fails. Other users of the same computer may be able to see your command, so
+  an environment variable is safer.
 - **Turn logging off around the login.** Set the log level to `NONE` for the login, and reset it
   in the keyword's teardown, so it is reset even when the login fails:
 
@@ -221,7 +231,7 @@ with `${response.json()}` and check the fields that matter for the test:
 ```robotframework
 VAR    ${booking}    ${response.json()}
 Should Be Equal    ${booking}[lastname]    Lovelace
-Should Be Equal As Integers    ${booking}[totalprice]    420
+Should Be Equal    ${booking}[totalprice]    ${420}
 Should Be Equal    ${booking}[bookingdates][checkin]    2027-03-01
 ```
 
@@ -232,8 +242,9 @@ A few habits make these checks better:
 - **Compare part of a dictionary** with `Dictionary Should Contain Sub Dictionary` from
   [Collections](https://robotframework.org/robotframework/latest/libraries/Collections.html), when
   several fields matter and the rest doesn't.
-- **Compare with the right types.** JSON numbers become Python numbers. Use
-  `Should Be Equal As Integers` or `Should Be Equal As Numbers`, or compare with `${420}`.
+- **Compare with the right types.** JSON numbers become Python numbers, so write the expected value as a
+  number too: `${420}`. `Should Be Equal As Integers` converts both values first, so it also accepts the text
+  `"420"`, and even `420.75`.
 - **Don't compare generated values** such as ids and timestamps with fixed values. Check that they
   are there and have the right form instead.
 - **Check headers when they are part of the contract,** such as `Content-Type`, `Location` after
@@ -284,13 +295,17 @@ count: without it, the `jsonschema` package treats a format as a note, and `"202
 as a date. The `[format]` in the `pip install` command adds the packages that some formats need. If they
 are missing, `date-time` and `uri` are skipped without a warning, and any text passes.
 
+A schema only notices that a field is missing or renamed if the field is in `required`. In the schema above,
+`additionalneeds` can disappear without a failure. Extra fields pass too, unless you set
+`"additionalProperties": false`. Do that where an extra field could leak data, such as a password hash.
+
 Put the schema check in the keyword that calls the endpoint, as above, so every test that uses the
 endpoint checks the shape without thinking about it. If the API has an OpenAPI description, the
 schemas are already in it; the [spec-driven libraries](choosing_a_library.md#spec-driven-libraries)
 use them directly.
 
-Download the library and schema from [here](/code-examples/api_testing/libraries/JsonSchema.py)
-and [here](/code-examples/api_testing/schemas/booking.json).
+Download the library and schema from [here](pathname:///code-examples/api_testing/libraries/JsonSchema.py)
+and [here](pathname:///code-examples/api_testing/schemas/booking.json).
 
 ## Find something in a long list
 
@@ -351,7 +366,8 @@ Order Should Be Refused
     Should Contain    ${response.text}    ${field}
 ```
 
-Some APIs answer `422` instead of `400`. Both are fine, as long as the API always uses the same one. A `500`
+Some APIs answer `422` instead of `400`. Some use both: `400` for a body they can't read, and
+`422` for a value that isn't allowed. Check what the API's documentation promises. A `500`
 is a bug: the API didn't expect this input. The last line checks that the error names the field, because
 that is what the developer of an app needs.
 

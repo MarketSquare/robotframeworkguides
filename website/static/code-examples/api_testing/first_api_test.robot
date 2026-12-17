@@ -26,11 +26,11 @@ Create A Booking
     ${response}    POST On Session    booker    /booking    json=${booking}
     VAR    ${created}    ${response.json()}
     Should Be Equal    ${created}[booking][lastname]    Lovelace
-    Should Be Equal As Integers    ${created}[booking][totalprice]    420
+    Should Be Equal    ${created}[booking][totalprice]    ${420}
     Should Be True    ${created}[bookingid] > 0
 
     ${response}    GET On Session    booker    /booking/${created}[bookingid]
-    Should Be Equal As Integers    ${response.status_code}    200
+    Should Be Equal    ${response.status_code}    ${200}
     Dictionary Should Contain Sub Dictionary    ${response.json()}    ${booking}
 
 Unknown Booking Returns 404

@@ -13,8 +13,9 @@ for hotel bookings.
 
 ## Install the tools
 
-You need Python 3.10 or newer, and Robot Framework 7.4 or newer: the examples in this section
-use `VAR` and the `Secret` type, which older versions don't have. Create a virtual environment for the project, so its packages
+You need Python 3.10 or newer, and Robot Framework 7.4.1 or newer: the examples in this section
+use `VAR` and the `Secret` type, which versions before 7.4 don't have, and 7.4.0 gives
+warnings that don't matter. Create a virtual environment for the project, so its packages
 don't mix with other projects, and install Robot Framework and RequestsLibrary:
 
 ```bash
@@ -58,7 +59,7 @@ so do most real APIs.
 
 ## The suite
 
-Download the example from [here](/code-examples/api_testing/first_api_test.robot).
+Download the example from [here](pathname:///code-examples/api_testing/first_api_test.robot).
 
 <CodeBlock language="robotframework" title="first_api_test.robot">{FirstTest}</CodeBlock>
 
@@ -82,7 +83,7 @@ Report:  /path/to/project/report.html
 
 Open `log.html` afterwards. For every request it shows the URL, the headers and the body that
 were sent, and the status, headers and body that came back. That is the first place to look when
-a test fails.
+a test fails. If no response came back, for example after a timeout, only the error message is there.
 
 ## What the suite shows
 

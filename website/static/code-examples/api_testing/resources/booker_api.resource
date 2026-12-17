@@ -96,6 +96,7 @@ Change Without Login Should Be Refused
     PUT On Session    anonymous    /booking/${id}    json=${booking}    expected_status=403
 
 Booking Should Have Price
+    [Documentation]    Pass the price as a number, such as ``${500}``: the text ``500`` is not equal to it.
     [Arguments]    ${id}    ${price}
     ${booking}    Get Booking    ${id}
-    Should Be Equal As Integers    ${booking}[totalprice]    ${price}
+    Should Be Equal    ${booking}[totalprice]    ${price}
