@@ -44,7 +44,7 @@ Checked in version **3.2.1** (released December 2025):
 - **Waits fail on a stale element.** The `Wait Until ...` keywords retry until the element is
   found, but if the app redraws the element while the wait checks it, the wait stops with a
   stale element error instead of trying again. This is the most common cause of flaky mobile
-  tests; [Stable tests](stable_tests.md) shows how to handle it.
+  tests; [Stable tests](stable_tests.mdx) shows how to handle it.
 - **Retrying assertions exist.** `Expect Element` and `Expect Text` check a state (visible,
   not visible, enabled, disabled) and retry on any error until a timeout, stale elements
   included.
@@ -55,7 +55,7 @@ Checked in version **3.2.1** (released December 2025):
 
 Choose AppiumLibrary when you need the broadest platform coverage, real devices or device
 clouds, or when your team already knows Appium. Plan to write a small set of your own wait
-keywords on top of it, as the [Stable tests](stable_tests.md) page describes.
+keywords on top of it, as the [Stable tests](stable_tests.mdx) page describes.
 
 ## Mobilewright
 
@@ -121,7 +121,7 @@ or module whose methods become keywords.
 - **On Appium**, write it on top of the [Appium Python client](https://github.com/appium/python-client).
   Teams usually do this for a handful of keywords next to AppiumLibrary, not instead of it.
   For example, a wait that tries again when the element goes stale is a few lines of Python;
-  [Stable tests](stable_tests.md) shows one.
+  [Stable tests](stable_tests.mdx) shows one.
 - **On Mobilewright**, use one of the two routes above.
 
 Keep the library small and close to your app's needs: a few well-tested keywords for finding,

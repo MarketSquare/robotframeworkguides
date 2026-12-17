@@ -6,6 +6,9 @@ sidebar_position: 5
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import CodeBlock from '@theme/CodeBlock';
+import AndroidResource from '!!raw-loader!/code-examples/mobile_testing/resources/locators/android.resource';
+import IosResource from '!!raw-loader!/code-examples/mobile_testing/resources/locators/ios.resource';
 
 A locator tells the library which element a keyword works on. Good locators keep working when
 the app's layout, texts or language change; bad ones break with every release. This page shows
@@ -242,7 +245,7 @@ class chain strategies, for example `text == 'Save' AND clickable == true`. Appi
 has no locator prefix for them yet, so in AppiumLibrary use `id`, `accessibility_id` or a simple
 XPath for finding elements, and the driver's `mobile: scroll` command, which does accept these
 strategies, for scrolling. See
-[Scrolling and elements outside the screen](gestures_keyboard_dialogs.md#scrolling-and-elements-outside-the-screen)
+[Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen)
 and the driver's [migration guide](https://appium.github.io/appium-uiautomator2-driver/latest/guides/migrating-from-uiscrollable/).
 
 </TabItem>
@@ -273,34 +276,12 @@ resources/
 └── login.resource
 ```
 
-```robot title="resources/locators/android.resource"
-*** Variables ***
-${LOGIN_USERNAME}      id=login-username
-${LOGIN_PASSWORD}      id=login-password
-${LOGIN_SUBMIT}        id=login-submit
-${NOTE_LIST}           id=note-list
-${NOTE_LIST_ADD}       id=note-list-add
-${NOTE_SEARCH}         id=note-search
-${EDITOR_TITLE}        id=editor-title
-${EDITOR_BODY}         id=editor-body
-${EDITOR_SAVE}         id=editor-save
-```
+<CodeBlock language="robotframework" title="resources/locators/android.resource">{AndroidResource}</CodeBlock>
 
 These are bare test IDs, so they need the setting from
 [Bare resource IDs on Android](#bare-resource-ids-on-android).
 
-```robot title="resources/locators/ios.resource"
-*** Variables ***
-${LOGIN_USERNAME}      accessibility_id=login-username
-${LOGIN_PASSWORD}      accessibility_id=login-password
-${LOGIN_SUBMIT}        accessibility_id=login-submit
-${NOTE_LIST}           accessibility_id=note-list
-${NOTE_LIST_ADD}       accessibility_id=note-list-add
-${NOTE_SEARCH}         accessibility_id=note-search
-${EDITOR_TITLE}        accessibility_id=editor-title
-${EDITOR_BODY}         accessibility_id=editor-body
-${EDITOR_SAVE}         accessibility_id=editor-save
-```
+<CodeBlock language="robotframework" title="resources/locators/ios.resource">{IosResource}</CodeBlock>
 
 Pick the file with a variable that you set on the command line:
 

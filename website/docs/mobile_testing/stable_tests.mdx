@@ -4,6 +4,19 @@ title: Writing stable mobile tests
 sidebar_position: 8
 ---
 
+import CodeBlock from '@theme/CodeBlock';
+import WaitsResource from '!!raw-loader!/code-examples/mobile_testing/resources/waits.resource';
+import StablewaitsPy from '!!raw-loader!/code-examples/mobile_testing/libraries/StableWaits.py';
+
+{/* Shows single keywords from the resource file, so the page and the file can't drift apart. */}
+export const keywords = (...names) => names.map((name) => {
+  const start = WaitsResource.split('\n').indexOf(name);
+  if (start < 0) throw new Error(`No keyword "${name}" in waits.resource`);
+  const rest = WaitsResource.split('\n').slice(start + 1);
+  const end = rest.findIndex((line) => /^\S/.test(line));
+  return [name, ...(end < 0 ? rest : rest.slice(0, end))].join('\n').trimEnd();
+}).join('\n\n');
+
 Mobile tests have a reputation for being flaky: they pass, then fail, then pass again without
 anyone changing anything. Most of that flakiness comes from a handful of patterns in how tests
 wait for and look at the screen. This page describes them, with what you see, why it happens,
@@ -41,33 +54,10 @@ most right after navigating, because that is when screens animate.
 
 **Fix.** Use a wait that tries again on a stale element, within the same timeout:
 
-```robot
-*** Settings ***
-Library     DateTime
+<CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Wait For Screen')}</CodeBlock>
 
-
-*** Keywords ***
-Wait For Screen
-    [Documentation]    Waits until the element is visible. Tries again when the screen
-    ...    redraws during the wait, but never past the original timeout.
-    [Arguments]    ${locator}    ${timeout}=10s
-    ${seconds}    Convert Time    ${timeout}
-    ${deadline}    Evaluate    time.monotonic() + ${seconds}
-    WHILE    True
-        ${left}    Evaluate    max(${deadline} - time.monotonic(), 0)
-        TRY
-            Wait Until Element Is Visible    ${locator}    timeout=${left}
-            RETURN
-        EXCEPT    *Stale*    type=glob    AS    ${error}
-            IF    ${left} == 0    Fail    ${error}
-            Log    Screen redrew during the wait, trying again: ${error}
-            # Not a wait for the app: limits the retries while the screen keeps redrawing.
-            Sleep    200ms
-        END
-    END
-```
-
-Three details matter:
+`Convert Time` comes from the [DateTime](https://robotframework.org/robotframework/latest/libraries/DateTime.html)
+library, so the file also needs `Library    DateTime`. Three details matter:
 
 - It catches **only stale errors**. An element that is really missing still fails with the
   normal "did not match any elements" message.
@@ -79,11 +69,7 @@ Waiting for something to **disappear**, such as a dialog closing, is different. 
 Does Not Contain Element` only checks whether the element can be found, and doesn't use it, so
 there is nothing to go stale:
 
-```robot
-Wait Until Gone
-    [Arguments]    ${locator}    ${timeout}=10s
-    Wait Until Page Does Not Contain Element    ${locator}    timeout=${timeout}
-```
+<CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Wait Until Gone')}</CodeBlock>
 
 On iOS, an element that is no longer visible can stay in the element tree. This wait then times out.
 For such an element, use `Expect Element    ${locator}    not visible` instead. Don't use that one
@@ -98,39 +84,7 @@ other errors, but for a visibility wait that is usually fine.
 
 The same keyword as a small Python library, if you prefer to keep such helpers in Python:
 
-```python title="StableWaits.py"
-import time
-
-from robot.api.deco import keyword, library
-from robot.libraries.BuiltIn import BuiltIn
-from robot.utils import timestr_to_secs
-
-
-def _is_stale(error):
-    # Depending on driver and client version the error is a StaleElementReferenceException
-    # or a generic error whose message names the stale object, so match on the text.
-    return "stale" in f"{type(error).__name__} {error}".lower()
-
-
-@library(scope="GLOBAL")
-class StableWaits:
-    @keyword
-    def wait_for_screen(self, locator, timeout="10s"):
-        """Waits until the element is visible, trying again when it goes stale,
-        within the same timeout."""
-        appium = BuiltIn().get_library_instance("AppiumLibrary")
-        deadline = time.monotonic() + timestr_to_secs(timeout)
-        while True:
-            left = max(deadline - time.monotonic(), 0)
-            try:
-                appium.wait_until_element_is_visible(locator, timeout=left)
-                return
-            except Exception as error:
-                if not _is_stale(error) or left == 0:
-                    raise
-                # Limits the retries while the screen keeps redrawing.
-                time.sleep(0.2)
-```
+<CodeBlock language="python" title="libraries/StableWaits.py">{StablewaitsPy}</CodeBlock>
 
 ## Pattern 2: holding element handles across a redraw
 
@@ -163,7 +117,7 @@ app again. Look elements up when you use them, and don't keep references in vari
 
 :::caution[Counting elements counts what is on screen]
 Counting doesn't go stale, but it can still give a wrong answer. Most mobile lists only contain
-the rows near the visible part (see [What exists before you scroll](gestures_keyboard_dialogs.md#what-exists-before-you-scroll)),
+the rows near the visible part (see [What exists before you scroll](gestures_keyboard_dialogs.mdx#what-exists-before-you-scroll)),
 so `Get Matching Xpath Count` returns fewer notes than there are, and a different number on a
 phone than on a tablet. Check for one specific note, or check the total through the backend.
 :::
@@ -193,23 +147,7 @@ instead.
 
 **Fix.** Only treat "not found" and "not visible" as "no", and check again on a stale element:
 
-```robot
-Is Visible Now
-    [Documentation]    Returns whether the element is visible right now. A stale element
-    ...    is checked again instead of being reported as not visible.
-    [Arguments]    ${locator}
-    FOR    ${attempt}    IN RANGE    3
-        TRY
-            Expect Element    ${locator}    visible    timeout=0.3s    retry_interval=0.1s    loglevel=NONE
-            RETURN    ${True}
-        EXCEPT    *Stale*    type=glob
-            CONTINUE
-        EXCEPT    *did not match any elements*    *to be visible*    type=glob
-            RETURN    ${False}
-        END
-    END
-    Fail    Element '${locator}' kept going stale.
-```
+<CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Is Visible Now')}</CodeBlock>
 
 `loglevel=NONE` stops `Expect Element` from writing the whole element tree to the log every
 time the answer is "no", and the short timeout keeps the probe quick. A probe for an element
@@ -256,25 +194,7 @@ distance and pause is a guess that is sometimes wrong.
 
 **Fix.** Check after every swipe, and stop as soon as the element is there:
 
-```robot
-Scroll To
-    [Documentation]    Swipes up until the element is visible, checking after every swipe.
-    [Arguments]    ${locator}    ${max_swipes}=10
-    FOR    ${swipe}    IN RANGE    ${max_swipes}
-        ${visible}    Is Visible Now    ${locator}
-        IF    ${visible}    RETURN
-        Swipe Up
-    END
-    ${visible}    Is Visible Now    ${locator}
-    IF    not ${visible}    Fail    Element '${locator}' not found after ${max_swipes} swipes.
-
-Swipe Up
-    [Documentation]    Swipes from 75% to 35% of the screen height.
-    ${width}     Get Window Width
-    ${height}    Get Window Height
-    Swipe    start_x=${width // 2}    start_y=${height * 75 // 100}
-    ...    end_x=${width // 2}    end_y=${height * 35 // 100}    duration=500ms
-```
+<CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Scroll To', 'Swipe Up')}</CodeBlock>
 
 :::caution[`Swipe By Percent` on iOS]
 `Swipe Up` calculates the points itself, because `Swipe By Percent` in AppiumLibrary 3.2.1 works
@@ -283,7 +203,7 @@ differently per platform. On Android it swipes to the end point you give. On iOS
 :::
 
 The drivers also have their own scroll commands, which are often faster; see
-[Scrolling and elements outside the screen](gestures_keyboard_dialogs.md#scrolling-and-elements-outside-the-screen).
+[Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen).
 And as a general rule: **never use `Sleep` to wait for the app**. Wait for the thing you need.
 
 ## Pattern 6: a tap that "works" but does nothing
@@ -298,7 +218,7 @@ iOS, XCTest chooses a point that it considers tappable, so the same situation ca
 differently there. Either way, tapping again goes to the same wrong place.
 
 **Fix.** Make sure the element is fully on screen and not covered before tapping: scroll it
-into the middle of the screen, [close the keyboard](gestures_keyboard_dialogs.md#the-keyboard-covers-the-screen), wait for
+into the middle of the screen, [close the keyboard](gestures_keyboard_dialogs.mdx#the-keyboard-covers-the-screen), wait for
 overlays to go away. If the tappable element is a small part of a larger view (for example a
 header that expands a section), ask the developers for a test ID on the part that actually
 responds to taps. More retries are never the fix here.
@@ -306,28 +226,12 @@ responds to taps. More retries are never the fix here.
 ## Putting it together: one place for waits and taps
 
 Collect these keywords in one resource file, and use them instead of the library keywords
-everywhere else, as described in [Suite design](suite_design.mdx#keyword-layers):
+everywhere else, as described in [Suite design](suite_design.mdx#keyword-layers). Add two keywords for
+tapping and typing that always wait first:
 
-```robot title="resources/waits.resource"
-*** Settings ***
-Library     AppiumLibrary    timeout=10s
-Library     DateTime
+<CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Tap', 'Type Into')}</CodeBlock>
 
-
-*** Keywords ***
-Tap
-    [Arguments]    ${locator}
-    Wait For Screen    ${locator}
-    Click Element    ${locator}
-
-Type Into
-    [Arguments]    ${locator}    ${text}
-    Wait For Screen    ${locator}
-    Clear Text    ${locator}
-    Input Text    ${locator}    ${text}
-
-# Wait For Screen, Wait Until Gone, Is Visible Now, Scroll To and Swipe Up as shown above
-```
+Download the complete file from [here](/code-examples/mobile_testing/resources/waits.resource).
 
 When a new source of flakiness turns up, you fix it in this file, and every test benefits.
 
@@ -342,11 +246,11 @@ So **look at the screenshot in `log.html` first**:
 | The screenshot shows | What happened | What to do |
 | --- | --- | --- |
 | The home screen of the phone | The app crashed, or was closed | Read the device log: `adb logcat` on Android, the crash report in Xcode on iOS. Report the crash |
-| A system dialog over the app | A permission question or a system message | See [System dialogs and permissions](gestures_keyboard_dialogs.md#system-dialogs-and-permissions) |
+| A system dialog over the app | A permission question or a system message | See [System dialogs and permissions](gestures_keyboard_dialogs.mdx#system-dialogs-and-permissions) |
 | The login or welcome screen | The app's data was cleared, or the session expired | See [Bringing the app to a known state](suite_design.mdx#bringing-the-app-to-a-known-state) |
 | The previous screen | The tap did nothing | [Pattern 6](#pattern-6-a-tap-that-works-but-does-nothing) |
 | The right screen, with the element | The screen was redrawn, or the locator is wrong for this platform | [Pattern 1](#pattern-1-waiting-on-a-screen-that-is-still-animating-in), or try the locator in the Inspector |
-| The right screen, without the element | It is further down, or under the keyboard | [Scrolling and elements outside the screen](gestures_keyboard_dialogs.md#scrolling-and-elements-outside-the-screen) |
+| The right screen, without the element | It is further down, or under the keyboard | [Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen) |
 | A spinner or an empty list | The app is waiting for the backend | Check the backend and the network of the device |
 
 You can let the test recognise a crash itself. Both drivers can tell whether the app is in the

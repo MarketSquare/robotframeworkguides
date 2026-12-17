@@ -167,7 +167,7 @@ Is Visible Without Screenshot
     RETURN    ${visible}
 ```
 
-`Is Visible Now` comes from [Stable tests](stable_tests.md#pattern-3-turning-a-stale-element-into-a-wrong-answer).
+`Is Visible Now` comes from [Stable tests](stable_tests.mdx#pattern-3-turning-a-stale-element-into-a-wrong-answer).
 
 Also look at checks that **never** say "yes". A dialog that was removed from the app, or a test ID
 that is missing in this build, costs time in every test, and nothing turns red.
@@ -202,7 +202,7 @@ done
 
 | Result | What it usually means |
 | --- | --- |
-| Passes and fails on one device | Flaky: look for the pattern in [Stable tests](stable_tests.md) |
+| Passes and fails on one device | Flaky: look for the pattern in [Stable tests](stable_tests.mdx) |
 | Fails on one device, passes on others | A difference in screen size, OS version or manufacturer. Check the app first, then the locator and scrolling |
 | Fails on iOS, passes on Android, or the other way round | A platform difference in the app, the locator file or the driver |
 | Many tests fail from one moment on | The device or emulator is in trouble: out of memory, disconnected, or a system dialog covers the app. Look at the first screenshot |

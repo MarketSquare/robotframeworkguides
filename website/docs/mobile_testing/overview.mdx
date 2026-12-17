@@ -54,7 +54,7 @@ them, and every later keyword runs inside that session until the test closes the
 A test that can't start usually has a setup problem: the Appium server, the driver, the device
 or the capabilities. A test that starts but fails on an element usually has a locator or timing
 problem. [Environment setup](environment_setup.mdx) covers the first kind;
-[Locators and Appium Inspector](locators_and_inspector.mdx) and [Stable tests](stable_tests.md)
+[Locators and Appium Inspector](locators_and_inspector.mdx) and [Stable tests](stable_tests.mdx)
 cover the second.
 :::
 
@@ -99,15 +99,17 @@ on real devices before a release.
 2. [Environment setup](environment_setup.mdx): install Appium, Android Studio and Xcode, start an emulator or simulator, get a build of your app.
 3. [Your first mobile test](first_mobile_test.mdx): open the app, tap, type and check the result.
 4. [Locators and Appium Inspector](locators_and_inspector.mdx): find elements the way that keeps working.
-5. [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md): scroll, swipe, deal with the keyboard and permissions, and test interruptions.
+5. [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx): scroll, swipe, deal with the keyboard and permissions, and test interruptions.
 
 **Already have a mobile suite?** Jump to the pages about keeping it healthy:
 
 - [Suite design](suite_design.mdx): structure a suite that runs on Android and iOS and stays maintainable.
-- [Stable tests](stable_tests.md): the patterns behind most flaky mobile tests, and how to fix them.
+- [Stable tests](stable_tests.mdx): the patterns behind most flaky mobile tests, and how to fix them.
 - [Speed and measuring](speed_and_measuring.md): find out where your suite spends its time, and measure flakiness properly.
 
 The examples in this section use **PocketNotes**, a simple note-taking app with a login screen,
 a list of notes, a note editor and a settings screen, built with React Native. It is a made-up app:
-the examples show the patterns, not a project you can download. For apps that are built differently,
+you can download the [example files](https://github.com/MarketSquare/robotframeworkguides/tree/main/website/static/code-examples/mobile_testing), but you can't run them as they are. They were checked
+with `robot --dryrun`, which finds missing keywords and wrong arguments, not on a device. Use them as
+a starting point, with the locators and the build of your own app. For apps that are built differently,
 the main difference is [how test IDs look](locators_and_inspector.mdx#test-ids-the-best-locators-you-can-get).

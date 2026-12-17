@@ -4,6 +4,17 @@ title: Designing a mobile test suite
 sidebar_position: 7
 ---
 
+import CodeBlock from '@theme/CodeBlock';
+import CreateNote from '!!raw-loader!/code-examples/mobile_testing/tests/notes/create_note.robot';
+import NotesResource from '!!raw-loader!/code-examples/mobile_testing/resources/notes.resource';
+import AppResource from '!!raw-loader!/code-examples/mobile_testing/resources/app.resource';
+import LoginResource from '!!raw-loader!/code-examples/mobile_testing/resources/login.resource';
+import ApiResource from '!!raw-loader!/code-examples/mobile_testing/resources/api.resource';
+import SearchNotes from '!!raw-loader!/code-examples/mobile_testing/tests/notes/search_notes.robot';
+import CommonResource from '!!raw-loader!/code-examples/mobile_testing/resources/common.resource';
+import TestResource from '!!raw-loader!/code-examples/mobile_testing/resources/environments/test.resource';
+import ParallelResource from '!!raw-loader!/code-examples/mobile_testing/resources/parallel.resource';
+
 A mobile suite has to deal with two platforms, several builds of the app, and an app that remembers
 things between tests. This page shows how to organise a suite around that: what to keep separate
 per platform, how to bring the app to a known state, how to prepare test data, and how to run on
@@ -39,7 +50,8 @@ pocketnotes-tests/
 ```
 
 The split in `tests/` and `resources/` is the same as in any Robot Framework project; see
-[Project Structure](../examples/project_structure.mdx). Two folders are there because this is a
+[Project Structure](../examples/project_structure.mdx). You can find the
+files that this guide shows in the [example project](https://github.com/MarketSquare/robotframeworkguides/tree/main/website/static/code-examples/mobile_testing). Two folders are there because this is a
 mobile suite:
 
 - **`locators/`** holds one file per platform, with the same variable names in both, as
@@ -61,56 +73,18 @@ flowchart TB
     L["<b>Library keywords</b><br/>Click Element · Input Text · Wait Until Element Is Visible"]
 ```
 
-```robot title="tests/notes/create_note.robot"
-*** Settings ***
-Resource          common.resource
-Suite Setup       Run Keywords    Open PocketNotes    AND    Log In If Needed
-Suite Teardown    Close Application
-Test Setup        Reset App To Note List
+<CodeBlock language="robotframework" title="tests/notes/create_note.robot">{CreateNote}</CodeBlock>
 
-
-*** Test Cases ***
-New Note Appears In The List
-    Create Note    Shopping list    Milk, bread, coffee
-    Note Should Be In The List    Shopping list
-```
-
-```robot title="resources/notes.resource"
-*** Settings ***
-Resource    waits.resource
-
-
-*** Keywords ***
-Create Note
-    [Arguments]    ${title}    ${body}
-    Tap    ${NOTE_LIST_ADD}
-    Type Into    ${EDITOR_TITLE}    ${title}
-    Type Into    ${EDITOR_BODY}    ${body}
-    Tap    ${EDITOR_SAVE}
-    Wait For Screen    ${NOTE_LIST}
-
-Search For Note
-    [Arguments]    ${text}
-    Type Into    ${NOTE_SEARCH}    ${text}
-
-Note Should Be In The List
-    [Arguments]    ${title}
-    # Note titles are test data, not app texts, so matching on them survives translations.
-    Scroll To    xpath=//*[@text="${title}" or @label="${title}"]
-
-Note Should Not Be In The List
-    [Arguments]    ${title}
-    Wait Until Gone    xpath=//*[@text="${title}" or @label="${title}"]
-```
+<CodeBlock language="robotframework" title="resources/notes.resource">{NotesResource}</CodeBlock>
 
 `Note Should Not Be In The List` only looks at the rows that exist at that moment, so use it on a
 short list, such as search results. In a long list, the note may simply be further down; see
-[What exists before you scroll](gestures_keyboard_dialogs.md#what-exists-before-you-scroll).
+[What exists before you scroll](gestures_keyboard_dialogs.mdx#what-exists-before-you-scroll).
 
 The UI layer lives in `waits.resource`, `gestures.resource` and `dialogs.resource`. Only this layer
 and the keywords that open and reset the app call AppiumLibrary and contain an `IF` on
 `${PLATFORM}`. When a new iOS version changes how something works, you change it in one place.
-[Stable tests](stable_tests.md) and [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.md)
+[Stable tests](stable_tests.mdx) and [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx)
 show what goes into these keywords.
 
 ## Bringing the app to a known state
@@ -120,7 +94,7 @@ its login, its settings and its data between tests. You choose how much of that 
 
 | Approach | How | What happens to the app | Cost |
 | --- | --- | --- | --- |
-| **Navigate back** | Go to the start screen through the app, or a [deep link](gestures_keyboard_dialogs.md#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
+| **Navigate back** | Go to the start screen through the app, or a [deep link](gestures_keyboard_dialogs.mdx#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
 | **Restart the app** | `Terminate Application` + `Activate Application` | Starts again; login and data are kept | Fast |
 | **New session** | `Close Application` + `Open Application` | **Data is cleared by default**: logged out, with onboarding and permission dialogs back. With `noReset=${True}` everything is kept | Slow, often 10 seconds or more |
 | **Reinstall** | `fullReset=${True}` in `Open Application` | As on a new phone | Slowest; only to test the first start |
@@ -130,61 +104,9 @@ new session, because a welcome screen or a permission dialog is in the way.
 
 A good pattern is a fast reset with a **check**, and a slow fallback when the check fails:
 
-```robot title="resources/app.resource"
-*** Settings ***
-Resource    login.resource
-Resource    waits.resource
+<CodeBlock language="robotframework" title="resources/app.resource">{AppResource}</CodeBlock>
 
-
-*** Keywords ***
-Open PocketNotes
-    IF    '${PLATFORM}' == 'android'
-        Open Application    ${APPIUM_URL}    platformName=Android    automationName=UiAutomator2
-        ...    appPackage=${APP_ID}    settings[disableIdLocatorAutocompletion]=${True}    &{DEVICE}
-    ELSE
-        Open Application    ${APPIUM_URL}    platformName=iOS    automationName=XCUITest
-        ...    bundleId=${APP_ID}    noReset=${True}    &{DEVICE}
-    END
-
-Reset App To Note List
-    ${landed}    Run Keyword And Return Status    Restart App And Check Note List
-    IF    not ${landed}
-        Log    Fast reset did not reach the note list; starting a new session.    WARN
-        Close Application
-        Open PocketNotes
-        Log In If Needed
-    END
-
-Restart App And Check Note List
-    Terminate Application    ${APP_ID}
-    Activate Application    ${APP_ID}
-    Expect Element    ${NOTE_LIST}    visible    timeout=10s
-```
-
-```robot title="resources/login.resource"
-*** Settings ***
-Resource    waits.resource
-
-
-*** Keywords ***
-Log In As
-    [Arguments]    ${username}    ${password}
-    Type Into    ${LOGIN_USERNAME}    ${username}
-    Type Into    ${LOGIN_PASSWORD}    ${password}
-    Tap    ${LOGIN_SUBMIT}
-    Wait For Screen    ${NOTE_LIST}
-
-Log In If Needed
-    [Documentation]    A new session can clear the app's data, so the app starts on the login
-    ...    screen or on the note list. Waits for whichever of the two appears.
-    FOR    ${attempt}    IN RANGE    20
-        ${logged_in}    Is Visible Now    ${NOTE_LIST}
-        IF    ${logged_in}    RETURN
-        ${logged_out}    Is Visible Now    ${LOGIN_USERNAME}
-        IF    ${logged_out}    BREAK
-    END
-    Log In As    ${USERNAME}    ${PASSWORD}
-```
+<CodeBlock language="robotframework" title="resources/login.resource">{LoginResource}</CodeBlock>
 
 This opens an app that is already installed, as described in
 [Installing the build](environment_setup.mdx#installing-the-build). On iOS that needs
@@ -217,42 +139,9 @@ Creating data through the app is slow on a phone: every note costs several taps,
 waits. Create it through the app's backend API instead, and use the screen only for what the test is
 about:
 
-```robot title="resources/api.resource"
-*** Settings ***
-Library     RequestsLibrary
+<CodeBlock language="robotframework" title="resources/api.resource">{ApiResource}</CodeBlock>
 
-
-*** Keywords ***
-Connect To API
-    Create Session    pocketnotes    ${API_URL}    headers=&{API_HEADERS}
-
-Create Note Via API
-    [Arguments]    ${title}    ${body}=${EMPTY}
-    VAR    &{note}    title=${title}    body=${body}
-    ${response}    POST On Session    pocketnotes    /notes    json=${note}    expected_status=201
-    RETURN    ${response.json()}[id]
-
-Delete All Notes Via API
-    DELETE On Session    pocketnotes    /notes    expected_status=204
-```
-
-```robot title="tests/notes/search_notes.robot"
-*** Settings ***
-Resource          common.resource
-Suite Setup       Run Keywords    Connect To API    AND    Open PocketNotes    AND    Log In If Needed
-Suite Teardown    Close Application
-
-
-*** Test Cases ***
-Search Finds A Note By Title
-    [Setup]    Run Keywords    Delete All Notes Via API
-    ...    AND    Create Note Via API    Shopping list
-    ...    AND    Create Note Via API    Trip ideas
-    ...    AND    Reset App To Note List
-    Search For Note    Trip
-    Note Should Be In The List    Trip ideas
-    Note Should Not Be In The List    Shopping list
-```
+<CodeBlock language="robotframework" title="tests/notes/search_notes.robot">{SearchNotes}</CodeBlock>
 
 Mind the **order** in the setup: first create the data, then restart the app. An app that is already
 open shows the list it loaded earlier, and may only fetch new data when it starts or when the user
@@ -269,32 +158,9 @@ A mobile suite runs in several combinations: Android or iOS, against a test or s
 backend, with this week's build or last week's. Make the platform and the environment variables,
 and select the matching files with them:
 
-```robot title="resources/common.resource"
-*** Settings ***
-Library     AppiumLibrary    timeout=10s
-Resource    environments/${ENV}.resource
-Resource    locators/${PLATFORM}.resource
-Resource    app.resource
-Resource    api.resource
-Resource    login.resource
-Resource    notes.resource
+<CodeBlock language="robotframework" title="resources/common.resource">{CommonResource}</CodeBlock>
 
-
-*** Variables ***
-${ENV}            test
-${PLATFORM}       android
-${APPIUM_URL}     %{APPIUM_URL=http://127.0.0.1:4723}
-&{DEVICE}         deviceName=%{DEVICE_NAME=Android Emulator}
-```
-
-```robot title="resources/environments/test.resource"
-*** Variables ***
-${APP_ID}         com.example.pocketnotes.test
-${API_URL}        https://api.test.pocketnotes.example
-&{API_HEADERS}    Authorization=Bearer %{PN_TEST_TOKEN}
-${USERNAME}       demo
-${PASSWORD}       %{PN_TEST_PASSWORD}
-```
+<CodeBlock language="robotframework" title="resources/environments/test.resource">{TestResource}</CodeBlock>
 
 On iOS, set `DEVICE_NAME` to the simulator you want, for example `iPhone 17`.
 
@@ -363,24 +229,7 @@ udid=emulator-5556
 system_port=8202
 ```
 
-```robot title="resources/parallel.resource"
-*** Settings ***
-Library     pabot.PabotLib
-Resource    app.resource
-
-
-*** Keywords ***
-Open PocketNotes On A Free Device
-    Acquire Value Set
-    ${udid}    Get Value From Set    udid
-    ${port}    Get Value From Set    system_port
-    VAR    &{DEVICE}    udid=${udid}    systemPort=${{int($port)}}    scope=SUITE
-    Open PocketNotes
-
-Close PocketNotes And Release The Device
-    Close Application
-    Release Value Set
-```
+<CodeBlock language="robotframework" title="resources/parallel.resource">{ParallelResource}</CodeBlock>
 
 Use these two keywords in the `Suite Setup` and `Suite Teardown`, **not per test**: a worker can
 hold only one value set, and a second `Acquire Value Set` fails. Because the device is stored in

@@ -4,13 +4,18 @@ title: Gestures, keyboard and system dialogs
 sidebar_position: 6
 ---
 
+import CodeBlock from '@theme/CodeBlock';
+import GesturesResource from '!!raw-loader!/code-examples/mobile_testing/resources/gestures.resource';
+import DialogsResource from '!!raw-loader!/code-examples/mobile_testing/resources/dialogs.resource';
+import Interruptions from '!!raw-loader!/code-examples/mobile_testing/tests/interruptions.robot';
+
 A phone is more than a small browser window. Users swipe and long-press, the keyboard covers half
 the screen, the system puts its own dialogs on top of your app, and a call or a lost connection can
 interrupt everything. This page shows how to handle these in a test, and how to test that your app
 handles them well.
 
 The examples use the keywords `Tap`, `Type Into`, `Wait For Screen` and `Scroll To` from
-[Stable tests](stable_tests.md#putting-it-together-one-place-for-waits-and-taps). Locators such as
+[Stable tests](stable_tests.mdx#putting-it-together-one-place-for-waits-and-taps). Locators such as
 `${EDITOR_TITLE}` come from the [locator file per platform](locators_and_inspector.mdx#one-test-two-platforms).
 
 ## Scrolling and elements outside the screen
@@ -108,11 +113,11 @@ Scroll To Note On iOS
 
 The driver documentation notes that this command relies on undocumented XCTest behaviour and
 can fail when the target is many pages away. For long lists, a loop like `Scroll To` from
-[Stable tests](stable_tests.md#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
+[Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
 
 The `Get Webelement` calls above hold a reference to the list itself, not to its rows. The rows
 change while scrolling; the list normally stays. If the list does go stale in your app, look it
-up again inside the loop, as [Stable tests](stable_tests.md#pattern-2-holding-element-handles-across-a-redraw)
+up again inside the loop, as [Stable tests](stable_tests.mdx#pattern-2-holding-element-handles-across-a-redraw)
 recommends.
 
 ### More things that trip up scrolling
@@ -125,7 +130,7 @@ recommends.
   back instead.
 - **Don't swipe from the screen edges.** Swipes that start at the very top, bottom or sides
   open the notification shade, go back, or switch apps. Start swipes well inside the screen,
-  as the `Swipe Up` keyword in [Stable tests](stable_tests.md#pattern-5-swipe-and-sleep-instead-of-waiting)
+  as the `Swipe Up` keyword in [Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting)
   does (75% to 35% of the height).
 - **Scroll back up when needed.** After a test scrolled down, the next action may need an
   element near the top. Reset the app (see [Suite design](suite_design.mdx#bringing-the-app-to-a-known-state))
@@ -139,42 +144,7 @@ rest, both drivers have commands that work on an **element** instead of on coord
 don't depend on the size of the screen. Their names and units differ per platform, which makes them a
 good candidate for keywords of your own:
 
-```robot title="resources/gestures.resource"
-*** Settings ***
-Resource    waits.resource
-
-
-*** Keywords ***
-Long Press
-    [Documentation]    Opens the context menu of an element.
-    [Arguments]    ${locator}
-    Wait For Screen    ${locator}
-    ${element}    Get Webelement    ${locator}
-    IF    '${PLATFORM}' == 'android'
-        # Milliseconds on Android, seconds on iOS.
-        Execute Script    mobile: longClickGesture    elementId=${element.id}    duration=${1000}
-    ELSE
-        Execute Script    mobile: touchAndHold    elementId=${element.id}    duration=${1}
-    END
-
-Swipe Row Left
-    [Documentation]    Uncovers the actions behind a list row, such as Delete.
-    [Arguments]    ${locator}
-    Scroll To    ${locator}
-    ${row}    Get Webelement    ${locator}
-    IF    '${PLATFORM}' == 'android'
-        Execute Script    mobile: swipeGesture    elementId=${row.id}    direction=left    percent=${0.75}
-    ELSE
-        Execute Script    mobile: swipe    elementId=${row.id}    direction=left
-    END
-
-Pull To Refresh
-    [Documentation]    Swipes down from 30% to 70% of the screen. The list must be at the top.
-    ${width}     Get Window Width
-    ${height}    Get Window Height
-    Swipe    start_x=${width // 2}    start_y=${height * 30 // 100}
-    ...    end_x=${width // 2}    end_y=${height * 70 // 100}    duration=500ms
-```
+<CodeBlock language="robotframework" title="resources/gestures.resource">{GesturesResource}</CodeBlock>
 
 Pinching and double-tapping work the same way. See the gesture commands of the
 [UiAutomator2 driver](https://appium.github.io/appium-uiautomator2-driver/latest/reference/execute-methods/)
@@ -247,36 +217,7 @@ note?".
 
 Answer it like a user would:
 
-```robot title="resources/dialogs.resource"
-*** Settings ***
-Resource    waits.resource
-
-
-*** Variables ***
-${ANDROID_ALLOW}    id=com.android.permissioncontroller:id/permission_allow_button
-${ANDROID_DENY}     id=com.android.permissioncontroller:id/permission_deny_button
-
-
-*** Keywords ***
-Allow Permission
-    IF    '${PLATFORM}' == 'android'
-        Tap    ${ANDROID_ALLOW}
-    ELSE
-        Answer iOS Alert    Allow
-    END
-
-Deny Permission
-    IF    '${PLATFORM}' == 'android'
-        Tap    ${ANDROID_DENY}
-    ELSE
-        Answer iOS Alert    Don’t Allow
-    END
-
-Answer iOS Alert
-    [Arguments]    ${button}
-    # Click Alert Button doesn't wait for the dialog, so it needs a retry of its own.
-    Wait Until Keyword Succeeds    10s    500ms    Click Alert Button    ${button}
-```
+<CodeBlock language="robotframework" title="resources/dialogs.resource">{DialogsResource}</CodeBlock>
 
 Things to know per platform:
 
@@ -307,45 +248,7 @@ Users switch apps, turn their phone and walk into a lift. The app has to survive
 without losing what the user was doing. These tests have no equivalent on the web, and they find bugs
 that a tester on a quiet emulator never sees.
 
-```robot title="tests/interruptions.robot"
-*** Settings ***
-Resource          common.resource
-Suite Setup       Run Keywords    Open PocketNotes    AND    Log In If Needed
-Suite Teardown    Close Application
-Test Setup        Reset App To Note List
-
-
-*** Test Cases ***
-Unsaved Note Survives A Switch To Another App
-    Start Note    Shopping list
-    Background Application    5
-    Editor Should Contain Title    Shopping list
-
-Unsaved Note Survives Rotation
-    Start Note    Shopping list
-    Landscape
-    Editor Should Contain Title    Shopping list
-    Wait For Screen    ${EDITOR_SAVE}
-    [Teardown]    Portrait
-
-Saved Note Survives A Restart
-    Create Note    Shopping list    Milk, bread, coffee
-    Terminate Application    ${APP_ID}
-    Activate Application    ${APP_ID}
-    Note Should Be In The List    Shopping list
-
-
-*** Keywords ***
-Start Note
-    [Arguments]    ${title}
-    Tap    ${NOTE_LIST_ADD}
-    Type Into    ${EDITOR_TITLE}    ${title}
-
-Editor Should Contain Title
-    [Arguments]    ${title}
-    Wait For Screen    ${EDITOR_TITLE}
-    Element Text Should Be    ${EDITOR_TITLE}    ${title}
-```
+<CodeBlock language="robotframework" title="tests/interruptions.robot">{Interruptions}</CodeBlock>
 
 **Background.** `Background Application` sends the app to the background, waits, and brings it back.
 That is the friendly version: the system can also **stop** an app in the background when it needs
