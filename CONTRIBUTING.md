@@ -11,6 +11,28 @@ Questions before you start? Ask in an [issue](https://github.com/MarketSquare/ro
 - **New pages or sections.** Open an issue first, or comment on an existing one, so we can agree on scope and place in the sidebar before you write a lot.
 - **Tools and libraries.** A page about a reporting tool, a listener, a widely used library and so on. See [Libraries](#libraries) and [Tools and services](#tools-and-services) for what fits and how.
 
+## Guides or User Guide?
+
+The names are similar, but these are two different things:
+
+- The **[User Guide](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html)** (will be replaced by the [Robot Framework Manual](https://pekkaklarck.github.io/manual/latest/), now available as a test version) is the technical reference for Robot Framework itself: syntax, settings, command line options and APIs.
+- The **Guides** (this repository) help readers get something done with Robot Framework and its ecosystem. They explain which approach to choose and why, and show libraries and tools working together.
+
+Ask what the reader wants to know. "What does this do, and which options does it have?" belongs in the User Guide / Manual. "How do I solve this, and what works well?" belongs in the Guides.
+
+| Content | Where it belongs |
+| --- | --- |
+| All options of `FOR` loops | User Guide / Manual |
+| When to use a loop in a test, and when a template is clearer | Guides |
+| The listener interface and its methods | User Guide / Manual |
+| Building a listener that reports results to another system | Guides |
+| Running tests in a CI system, or choosing a library for API testing | Guides |
+| The keywords of a library | That library's own keyword documentation |
+
+A guide can explain a core feature briefly when readers need it to follow along. Link to the User Guide for the full details instead of repeating them.
+
+To improve the User Guide, follow the [contribution guidelines of Robot Framework](https://github.com/robotframework/robotframework/blob/master/CONTRIBUTING.rst). To help with the new Manual, see its [repository](https://github.com/pekkaklarck/manual). Not sure where your idea fits? Ask in an [issue](https://github.com/MarketSquare/robotframeworkguides/issues) here.
+
 ## Your first pull request
 
 ### Small fix: edit on GitHub

@@ -11,6 +11,7 @@ Everything you need is in [CONTRIBUTING.md](https://github.com/MarketSquare/robo
 - how to fix a typo straight from this site with the **Edit this page** link at the bottom of every page,
 - how to run the site locally and open your first pull request,
 - where pages, images and code examples live,
+- what belongs in these guides and what belongs in the Robot Framework User Guide (will be replaced by the Robot Framework Manual),
 - what fits in the guides, and how open source and commercial tools are handled.
 
 Questions? Ask in an [issue](https://github.com/MarketSquare/robotframeworkguides/issues) or on the [Robot Framework Slack](https://slack.robotframework.org/).
