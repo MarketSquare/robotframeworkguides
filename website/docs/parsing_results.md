@@ -64,6 +64,57 @@ You can run the script from the terminal as shown below:
 python ExecutionTimeChecker.py 10 output.xml checked_output.xml
 ```  
 
+## Finding where a test really failed
+
+The message of a failed test is the message of the last error, which can be several keyword levels away from the cause.
+The deepest failing keyword is where the error was raised. This script prints it for every failed test:
+
+```python title="failure_sites.py"
+import sys
+
+from robot.api import ExecutionResult, ResultVisitor
+from robot.result import Keyword
+
+
+def failure_path(item):
+    # Follow the last failing child: earlier failures were absorbed by retries.
+    path = [item]
+    while True:
+        failed = [c for c in getattr(path[-1], "body", []) if getattr(c, "status", None) == "FAIL"]
+        if not failed:
+            return path
+        path.append(failed[-1])
+
+
+class ThrowSites(ResultVisitor):
+    def end_test(self, test):
+        if test.status != "FAIL":
+            return
+        for part in (test.setup, *test.body, test.teardown):
+            if part and part.status == "FAIL":
+                path = failure_path(part)
+                names = [step.name for step in path if isinstance(step, Keyword)]
+                print(test.name)
+                print("  test message:", test.message)
+                print("  failed in:   ", " > ".join(names))
+                print("  message:     ", path[-1].message)
+                break
+
+
+ExecutionResult(sys.argv[1]).visit(ThrowSites())
+```
+
+```bash
+python failure_sites.py results/output.xml
+```
+
+```text
+Create Note With Long Title
+  test message: StaleElementReferenceException: stale element reference
+  failed in:    Create Note > Open Editor > Wait For Screen > Fail
+  message:      StaleElementReferenceException: stale element reference
+```
+
 ## Getting result statistics
 
 Simple example to read number of passed and failed tests
