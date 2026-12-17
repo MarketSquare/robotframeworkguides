@@ -12,29 +12,27 @@ them, then shows how to make a suite fast and how to measure it.
 
 ### Shared data
 
-A test reads a record another test changed, counts items while another test adds one, or needs a
-record that someone deleted. This is the most common cause by far, and it gets worse when tests
-run in parallel or several pipelines share an environment.
+**Symptom.** A check on a value or a count fails now and then, mostly when tests run in parallel or
+several pipelines use the same environment. Run alone, the test passes.
 
-**Fix:** let each test create and remove its own data, as [Suite design](suite_design.mdx#tests-that-own-their-data)
-shows. Don't depend on fixed ids, on the number of records, or on the order of tests.
+**Cause.** All tests talk to the same database. A test reads a record that another test changed, counts
+items while another test adds one, or needs a record that an earlier test should have created. This is
+the most common cause by far.
 
-### Tests that depend on each other
-
-Test B uses the booking test A created. Run B alone, or in a different order, or in parallel, and
-it fails.
-
-**Fix:** every test must pass when it runs alone: `robot --test "Price Of A Booking Can Be Changed" bookings.robot`.
-Shared setup belongs in a setup keyword, not in another test.
+**Fix.** Let each test create and remove its own data, as [Suite design](suite_design.mdx#tests-that-own-their-data)
+shows. Don't depend on fixed ids, on the number of records, or on another test. To check, run the test
+alone: `robot --test "Price Of A Booking Can Be Changed" bookings.robot`.
 
 ### Changes that take a moment to show up
 
-Many systems process a write in the background: a message queue, a search index, a cache, a
-replica database. The `POST` returns `201`, but a `GET` right after it doesn't see the change yet.
-Such a system is called *eventually consistent*: the change shows up after a short delay, not at
-once.
+**Symptom.** A `GET` right after a successful `POST` or `PUT` returns `404` or the old value. A second
+later it is correct.
 
-**Fix:** wait for the state you expect, with a timeout, instead of reading once. Don't use `Sleep`:
+**Cause.** Many systems process a write in the background: a message queue, a search index, a cache, a
+replica database. The API answers `201` before that is done. Such a system is called *eventually
+consistent*: the change shows up after a short delay, not at once.
+
+**Fix.** Wait for the state you expect, with a timeout, instead of reading once. Don't use `Sleep`:
 it is either too short, and the test is flaky, or too long, and the suite is slow.
 
 ```robotframework
@@ -48,37 +46,38 @@ Wait Until Keyword Succeeds    10s    500ms    Booking Should Have Price    ${BO
 where the system is *meant* to be eventually consistent; elsewhere, a test that needs a retry
 has found a bug.
 
-### No timeouts
+### No timeout, or a longer one than you think
 
-Without a `timeout`, a request to a server that accepts the connection but never answers waits
-forever. The pipeline hangs until the CI system kills it, and the log shows nothing useful.
+**Symptom.** The pipeline hangs until the CI system stops it, or a test takes 40 seconds to fail with a
+timeout of 10.
 
-**Fix:** always set a timeout: `Create Session    api    ${URL}    timeout=10`. Pick a value well
-above the normal response time, so a slow but working server doesn't fail tests. In RequestsLibrary
-0.9.7 the timeout of the last `Create Session` applies to all sessions, so give every session the
-same one, or pass `timeout=` to a request that needs a different value.
+**Cause.** Without a `timeout`, RequestsLibrary waits forever for a server that accepts the connection
+but never answers. With one, it still tries most requests three more times.
+
+**Fix.** Always set a timeout, well above the normal response time, so a slow but working server doesn't
+fail tests. [Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries) explains how the
+timeout, the retries and several sessions work together.
 
 ### Retries that hide problems
 
-RequestsLibrary retries a request automatically when the **connection** fails: by default up to
-three times, for `GET`, `PUT`, `DELETE`, `HEAD`, `OPTIONS` and `TRACE`. It doesn't retry `POST`
-or `PATCH`, because sending those twice could create or change data twice. It doesn't retry on
-error statuses unless you list them in `retry_status_list`.
+**Symptom.** The suite is green, while users of the API see errors.
 
-That default is sensible. Be careful with more: retrying on `500` or `503` makes a suite green
-while the service is failing for real users. If you do retry, for example on `503` while a test
-environment restarts, keep the list short, and make sure retries show up in the log so they are
-noticed.
+**Cause.** With `500` or `503` in `retry_status_list`, a request that fails twice and then works counts
+as passed. The test no longer tells you that the service is unstable.
+
+**Fix.** Leave error statuses out of the retries. If you need one, for example `503` while a test
+environment restarts, keep the list short, and look at the `Retrying` warnings in the log.
 
 ### Rate limits and an unstable environment
 
-Shared test environments are often small, and some APIs limit how many requests a client can send.
-A suite that suddenly gets `429 Too Many Requests`, or `502` and `503` from a gateway, is usually
-not failing because of the code under test.
+**Symptom.** Many tests fail at once with `429 Too Many Requests`, or with `502` or `503`.
 
-**Fix:** find out what the environment can take, and run fewer tests in parallel if needed. Make
-these failures easy to recognise: a smoke test at the start of the run that fails clearly when the
-environment is down saves you from reading a hundred failures that all have the same cause.
+**Cause.** Usually not the code under test. Some APIs limit how many requests a client can send, and
+shared test environments are often small. `502` and `503` mostly come from the gateway in front of the API.
+
+**Fix.** Find out what the environment can take, and run fewer tests in parallel if needed. Start the run
+with a smoke test that fails clearly when the environment is down. That saves you from reading a hundred
+failures that all have the same cause.
 
 ## Making the suite fast
 
@@ -105,56 +104,45 @@ API tests are fast per test, but a large suite still adds up. The biggest gains:
 
 ## Measuring
 
-**Response times.** Every response knows how long it took:
+**Response times.** Every response knows how long the API took to answer:
 
 ```robotframework
 ${response}    GET On Session    booker    /booking/${id}
-Log    ${response.elapsed.total_seconds()} s
 Should Be True    ${response.elapsed.total_seconds()} < 2    Response took too long
 ```
 
 A check like this catches an endpoint that became much slower, but use generous limits: test
-environments vary. Robot Framework is not a load testing tool. To find out how the API behaves
-under load, use a tool made for that, such as [Locust](https://locust.io/) or
-[k6](https://k6.io/), and keep your Robot Framework suite for functional checks.
+environments vary. Know what the number means:
 
-**Where the suite spends its time.** Every keyword in `output.xml` has a start time and an
-elapsed time. Sort the tests in `report.html` by elapsed time to find the slow ones, and open them
-in `log.html` to see which requests or waits take the time.
+- `elapsed` stops when the **headers** are in. For a large download, the time of the keyword in `log.html`
+  is the real one.
+- `elapsed` **includes retries**. A time just above your timeout, or a multiple of it, means that the first
+  attempt got no answer.
 
-**Flakiness.** A single run says little: a test that fails one run in twenty passes most of the
-time. Run the suite several times on an unchanged system and count failures per test:
+Robot Framework is not a load testing tool. To find out how the API behaves under load, use a tool made
+for that, such as [Locust](https://locust.io/) or [k6](https://k6.io/), and keep your Robot Framework
+suite for functional checks.
 
-```bash
-for i in $(seq 1 10); do robot --output run$i.xml --report NONE --log NONE tests/; done
-```
+**Slow tests.** Sort the tests in `report.html` by elapsed time, and open the slowest in `log.html`. In an
+API suite, the time is usually in one of three places: logging in for every test, waiting for a change to
+show up, or retries after a timeout.
 
-On Windows, in PowerShell: `1..10 | ForEach-Object { robot --output run$_.xml --report NONE --log NONE tests/ }`.
+**Flaky tests.** A test is flaky when it passes and fails on the **same version of the API**, so run the suite
+several times between two deployments. [Robot Framework Dashboard](../reporting_test_results/robot_framework_dashboard.md)
+shows the results of many runs together.
 
-A short script with Robot Framework's [result API](https://robot-framework.readthedocs.io/en/stable/autodoc/robot.result.html)
-counts the failures per test:
+| Result | What it usually means |
+| --- | --- |
+| Fails now and then, alone and in parallel | A change that takes a moment to show up, or a slow endpoint |
+| Fails only in parallel | Shared data, or a rate limit |
+| Fails from one moment on, in every run | A deployment changed the API, or the test data was reset |
+| Fails in one environment only | Different settings, data or version of the API |
 
-```python title="count_failures.py"
-import sys
-from collections import Counter
+## Checklist for reviewing a new test
 
-from robot.api import ExecutionResult
-
-runs, failures = Counter(), Counter()
-for path in sys.argv[1:]:
-    for test in ExecutionResult(path).suite.all_tests:
-        runs[test.full_name] += 1
-        if test.failed:
-            failures[test.full_name] += 1
-
-for name, count in failures.most_common():
-    print(f"{count}/{runs[name]} failed: {name}")
-print(f"{len(failures)} of {len(runs)} tests failed at least once")
-```
-
-```bash
-python count_failures.py run*.xml
-```
-
-A test that sometimes fails on an unchanged system is flaky. Look for the patterns above: most of
-the time it is shared data or a change that takes a moment to show up.
+- [ ] The test passes when it runs alone, and creates the data it needs.
+- [ ] It doesn't count records it doesn't own, or use a fixed id.
+- [ ] No `Sleep`. It only waits where the system is meant to be eventually consistent.
+- [ ] No error status in `retry_status_list` without a reason in a comment.
+- [ ] Response time limits are generous.
+- [ ] The test data is removed, also when the test fails.

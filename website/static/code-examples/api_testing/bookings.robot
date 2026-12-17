@@ -11,6 +11,7 @@ Test Teardown       Delete Test Booking
 
 *** Test Cases ***
 New Booking Can Be Read Back
+    [Tags]    smoke
     ${booking}    Get Booking    ${BOOKING_ID}
     Should Be Equal    ${booking}[lastname]    Lovelace
     Should Be Equal    ${booking}[bookingdates][checkin]    2027-03-01

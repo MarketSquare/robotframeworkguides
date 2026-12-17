@@ -33,7 +33,7 @@ Suite Teardown    Delete All Sessions
 - **`verify=${True}`** turns on TLS certificate checks, which are off by default in
   RequestsLibrary. Use the path to a CA bundle instead of `${True}` when your test environment
   uses certificates of your own company.
-- **`timeout=10`** makes a request fail after 10 seconds without an answer. Without it, a request
+- **`timeout=10`** stops waiting when the server doesn't answer for 10 seconds. Without it, a request
   to a server that hangs waits forever, and so does your pipeline.
 
 Use `Update Session` to change headers or cookies of an existing session, for example after a
@@ -48,6 +48,27 @@ anonymous.
 - Use the same `timeout` for every session, or pass `timeout=` to a single request.
 - Add cookies with `Update Session` after `Create Session`. Those are stored with that session only.
 :::
+
+### Timeouts and retries
+
+A timeout counts **per attempt**, and RequestsLibrary doesn't give up after the first one. By default
+it tries a request up to three more times:
+
+| What went wrong | What is tried again |
+| --- | --- |
+| No connection, for example because it was refused | Every request, `POST` included. The server never received it, so this is safe. |
+| No answer in time, or the connection broke off | `GET`, `PUT`, `DELETE`, `HEAD`, `OPTIONS` and `TRACE`. Not `POST` and `PATCH`, because the server may have handled them already. |
+| An error status such as `503` | Nothing, unless you list the status in `retry_status_list`. |
+
+This has two effects on your tests:
+
+- **A hanging server takes longer than the timeout.** With `timeout=10`, a `GET` can take more than 40
+  seconds to fail.
+- **A slow `DELETE` can fail although it worked.** The server deletes the record, but answers too late.
+  The second attempt then gets `404`, because the record is already gone.
+
+Every retry is logged as a warning that starts with `Retrying`. Pass `max_retries=0` to `Create Session`
+when a request must not be sent twice, or when you want to fail fast.
 
 ## Headers, parameters and bodies
 
@@ -89,9 +110,23 @@ APIs log you in in different ways. The common ones are below; the snippets read 
 **Basic authentication:** give the session a username and password.
 
 ```robotframework
-VAR    @{auth}    ${API_USER}    ${API_PASSWORD}
-Create Session    admin    ${API_URL}    auth=${auth}    verify=${True}
+*** Keywords ***
+Connect With Basic Authentication
+    # VAR logs its value, so turn logging off while the password is in it.
+    Set Log Level    NONE
+    VAR    @{auth}    ${API_USER}    ${API_PASSWORD.value}
+    Create Session    api    ${API_URL}    auth=${auth}    verify=${True}    timeout=10
+    [Teardown]    Reset Log Level
 ```
+
+`${API_PASSWORD}` is a [secret variable](#keep-secrets-out-of-the-log), so use its `.value` here. Without
+it, the API receives the text `<secret>` as the password, and refuses the login.
+
+:::caution[Basic authentication puts the password in every request]
+The `Authorization` header holds the user name and password in base64, which anyone can decode.
+RequestsLibrary logs that header with every request. Use an account that can only reach test data, and
+treat the logs as sensitive. If the API also offers tokens, use those: they expire.
+:::
 
 **A token in a header:** log in once, then add the token to the session.
 
@@ -144,13 +179,14 @@ and body of every request and response. A password or token used in a test ends 
       Set Log Level    NONE
       VAR    &{credentials}    username=${API_USER}    password=${API_PASSWORD.value}
       ${response}    POST On Session    api    /login    json=${credentials}
-      Should Not Be Empty    ${response.json()}[access_token]    msg=Login failed: no token
+      Dictionary Should Contain Key    ${response.json()}    access_token    msg=Login failed: no token
       VAR    &{headers}    Authorization=Bearer ${response.json()}[access_token]
       Update Session    api    headers=${headers}
       [Teardown]    Reset Log Level
   ```
 
-  Keep the failure message free of the response, which may contain the token.
+  `Dictionary Should Contain Key` is in the Collections library. Keep the failure message free of the
+  response, which may contain the token.
 
 - **Tokens still show up** in the headers of later requests. Use short-lived tokens for test
   accounts that can only reach test data, and treat logs from runs against shared environments
@@ -215,7 +251,7 @@ A schema for a Restful Booker booking:
 <CodeBlock language="json" title="schemas/booking.json">{BookingSchema}</CodeBlock>
 
 RequestsLibrary has no schema keyword, but a small Python library adds one on top of the
-[jsonschema](https://python-jsonschema.readthedocs.io/) package (`pip install jsonschema`). It
+[jsonschema](https://python-jsonschema.readthedocs.io/) package (`pip install "jsonschema[format]"`). It
 reports every problem at once, instead of only the first. Each method marked with `@keyword` becomes
 a keyword: `validate_json` is used as `Validate Json`.
 
@@ -242,10 +278,11 @@ JSON does not match booking.json:
 - totalprice: 'abc' is not of type 'integer'
 ```
 
-Two details in the library matter. `check_schema` fails straight away on a schema with a mistake in
+Three details matter. `check_schema` fails straight away on a schema with a mistake in
 it, instead of in the middle of a test. And `format_checker` makes formats such as `"format": "date"`
 count: without it, the `jsonschema` package treats a format as a note, and `"2027-13-45"` would pass
-as a date.
+as a date. The `[format]` in the `pip install` command adds the packages that some formats need. If they
+are missing, `date-time` and `uri` are skipped without a warning, and any text passes.
 
 Put the schema check in the keyword that calls the endpoint, as above, so every test that uses the
 endpoint checks the shape without thinking about it. If the API has an OpenAPI description, the
@@ -254,3 +291,12 @@ use them directly.
 
 Download the library and schema from [here](/code-examples/api_testing/libraries/JsonSchema.py)
 and [here](/code-examples/api_testing/schemas/booking.json).
+
+## Checklist for a new test
+
+- [ ] The test checks the body, not only the status.
+- [ ] The status is explicit where it matters, such as `201` or `404`.
+- [ ] Numbers and booleans in a JSON body are real ones: `${420}`, not `420`.
+- [ ] The response is checked against a schema, in the keyword that calls the endpoint.
+- [ ] TLS checks are on (`verify=${True}`), and there is a timeout.
+- [ ] No password in `log.html`. Search for it after the first run.

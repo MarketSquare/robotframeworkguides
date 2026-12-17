@@ -54,9 +54,16 @@ Create Booking
     [Documentation]    Creates a booking and returns its id. The test owns this booking.
     [Arguments]    ${booking}
     ${response}    POST On Session    booker    /booking    json=${booking}
-    Validate Json    ${response.json()}[booking]    ${SCHEMA_DIR}/booking.json
-    Should Be True    isinstance($response.json()['bookingid'], int)
-    RETURN    ${response.json()}[bookingid]
+    VAR    ${id}    ${response.json()}[bookingid]
+    TRY
+        Should Be True    isinstance($id, int)
+        Validate Json    ${response.json()}[booking]    ${SCHEMA_DIR}/booking.json
+    EXCEPT    AS    ${error}
+        # The test doesn't have the id yet, so its teardown can't delete this booking.
+        Delete Booking    ${id}
+        Fail    ${error}
+    END
+    RETURN    ${id}
 
 Get Booking
     [Arguments]    ${id}

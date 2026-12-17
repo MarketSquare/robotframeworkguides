@@ -64,7 +64,8 @@ simple rule: **each test creates the data it needs, and removes it afterwards.**
 
 - **`Test Setup`** creates a fresh booking for each test and stores its id in `${BOOKING_ID}`,
   a test-scoped variable. It sets the variable to `${None}` first, so the teardown still works
-  when creating the booking fails.
+  when creating the booking fails. If the API creates the booking but returns it in the wrong shape,
+  `Create Booking` deletes it, because the test never gets the id.
 - **`Test Teardown`** deletes it, also when the test fails. A test that deletes the booking
   itself sets `${BOOKING_ID}` to `${None}` straight after, so the teardown knows there is nothing
   left to do.
@@ -142,6 +143,6 @@ Download the complete example from [here](/code-examples/api_testing/bookings.ro
 [schema](/code-examples/api_testing/schemas/booking.json). Run it with:
 
 ```bash
-pip install robotframework robotframework-requests jsonschema
+pip install robotframework robotframework-requests "jsonschema[format]"
 robot bookings.robot
 ```

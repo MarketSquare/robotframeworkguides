@@ -33,7 +33,7 @@ maintained under [MarketSquare](https://github.com/MarketSquare/robotframework-r
 with more than a million downloads a month in late 2026
 ([PyPI Stats](https://pypistats.org/packages/robotframework-requests)) it is the de facto choice.
 
-Checked in version **0.9.7** (released November 2024; the repository was still updated in 2025):
+Checked in version **0.9.7** (released April 2024; the repository was still updated in 2025):
 
 - **Sessions keep settings together.** `Create Session` sets the base URL, headers, cookies and
   timeouts once; `GET On Session`, `POST On Session` and so on use them. Keywords without a
@@ -44,10 +44,8 @@ Checked in version **0.9.7** (released November 2024; the repository was still u
 - **The response is a `requests` object.** Use `${response.status_code}`, `${response.headers}`,
   `${response.text}` and `${response.json()}`, and check them with BuiltIn and Collections
   keywords.
-- **Timeout and cookies are library-wide.** `timeout=` and `cookies=` of `Create Session` apply
-  to all sessions, and the last `Create Session` wins. Add cookies with `Update Session`, which
-  stores them with one session. [Requests and responses](requests_and_responses.mdx#sessions)
-  explains this.
+- **Timeouts and cookies have surprises.** They are library-wide, and a request that times out is
+  tried again. [Requests and responses](requests_and_responses.mdx#timeouts-and-retries) explains both.
 - **TLS certificates are not checked by default.** `Create Session` has `verify=False` as its
   default, which also prints an `InsecureRequestWarning`. Pass `verify=${True}`, or the path
   to your company's CA bundle.

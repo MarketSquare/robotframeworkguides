@@ -13,8 +13,8 @@ for hotel bookings.
 
 ## Install the tools
 
-You need Python 3.10 or newer, and Robot Framework 7.0 or newer: the examples use `VAR` and
-`RETURN`, which older versions don't have. Create a virtual environment for the project, so its packages
+You need Python 3.10 or newer, and Robot Framework 7.4 or newer: the examples in this section
+use `VAR` and the `Secret` type, which older versions don't have. Create a virtual environment for the project, so its packages
 don't mix with other projects, and install Robot Framework and RequestsLibrary:
 
 ```bash
@@ -93,8 +93,8 @@ is faster, and share headers and cookies. `Suite Teardown` closes the sessions.
 **`verify=${True}` and `timeout=10`.** RequestsLibrary doesn't check the server's TLS certificate
 unless you ask it to, so a test would not notice that it talks to the wrong server. Always pass
 `verify=${True}`, or the path to your company's CA bundle when your test environment uses
-certificates of its own. The timeout makes a request fail after 10 seconds without an answer,
-instead of waiting forever.
+certificates of its own. The timeout stops waiting for a server that doesn't answer,
+instead of waiting forever. It counts [per attempt](requests_and_responses.mdx#timeouts-and-retries).
 
 **Status codes are checked for you.** `GET On Session` fails on any `4xx` or `5xx` response, so
 `Create A Booking` doesn't need its own check for errors. It does check for `200` explicitly to
@@ -116,6 +116,18 @@ booking `1`: on a shared API, someone else may have changed or deleted it.
 `Content-Type: application/json` header. Numbers and booleans need to be real numbers and
 booleans, such as `${420}` and `${True}`: `totalprice=420` without `${}` would send the text
 `"420"`.
+
+## Common errors
+
+| Message | What it means | What to do |
+| --- | --- | --- |
+| `Failed to establish a new connection: Connection refused` | Nothing listens on that address and port. | Check the URL and port, and whether the service is running. |
+| `Failed to resolve '...'` | The host name is unknown. | Check for a typo, and whether you need a VPN. |
+| `CERTIFICATE_VERIFY_FAILED` | The server's certificate isn't trusted, often because your company signs its own. | Pass the path to your company's CA bundle: `verify=/path/to/ca.pem`. Don't turn the check off. |
+| `Read timed out` | The server accepted the request but didn't answer in time. | See [Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries). |
+| `403 Client Error: Forbidden for url: ...` | The API refused the request. | Check the login, and what this user is allowed to do. The body in `log.html` often says more. |
+| `JSONDecodeError: Expecting value` | The response isn't JSON. | Look at the body in `log.html`: it may be empty, or an HTML error page from a gateway. |
+| `Non-existing index or alias '...'` | There is no session with that name. | Check the alias, and whether `Create Session` ran. |
 
 ## Next steps
 
