@@ -4,6 +4,12 @@ title: Requests and responses
 sidebar_position: 4
 ---
 
+import CodeBlock from '@theme/CodeBlock';
+import BookingSchema from 'booking.txt!=!!!raw-loader!/code-examples/api_testing/schemas/booking.json';
+import JsonSchemaLibrary from '!!raw-loader!/code-examples/api_testing/libraries/JsonSchema.py';
+
+{/* `booking.txt!=!` makes the bundler treat the schema as text. Without it, the build parses the .json file as JSON and fails. */}
+
 This page covers what goes into a request (sessions, headers, parameters, bodies and
 authentication) and how to check what comes back. The examples use
 [RequestsLibrary](choosing_a_library.md#requestslibrary) and
@@ -206,67 +212,14 @@ missing, in every test that reads that response.
 
 A schema for a Restful Booker booking:
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "required": ["firstname", "lastname", "totalprice", "depositpaid", "bookingdates"],
-  "properties": {
-    "firstname": {"type": "string"},
-    "lastname": {"type": "string"},
-    "totalprice": {"type": "integer"},
-    "depositpaid": {"type": "boolean"},
-    "bookingdates": {
-      "type": "object",
-      "required": ["checkin", "checkout"],
-      "properties": {
-        "checkin": {"type": "string", "format": "date"},
-        "checkout": {"type": "string", "format": "date"}
-      }
-    },
-    "additionalneeds": {"type": "string"}
-  }
-}
-```
+<CodeBlock language="json" title="schemas/booking.json">{BookingSchema}</CodeBlock>
 
 RequestsLibrary has no schema keyword, but a small Python library adds one on top of the
 [jsonschema](https://python-jsonschema.readthedocs.io/) package (`pip install jsonschema`). It
 reports every problem at once, instead of only the first. Each method marked with `@keyword` becomes
 a keyword: `validate_json` is used as `Validate Json`.
 
-```python title="libraries/JsonSchema.py"
-import json
-from pathlib import Path
-
-from jsonschema import Draft202012Validator
-from robot.api.deco import keyword, library
-
-
-@library(scope="GLOBAL")
-class JsonSchema:
-    def __init__(self):
-        self._schemas = {}
-
-    @keyword
-    def validate_json(self, data, schema_path: Path):
-        """Fails with every schema error in ``data``, not only the first one."""
-        validator = self._validator(schema_path)
-        errors = sorted(validator.iter_errors(data), key=lambda e: list(e.path))
-        if errors:
-            details = "\n".join(
-                f"- {'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors
-            )
-            raise AssertionError(f"JSON does not match {schema_path.name}:\n{details}")
-
-    def _validator(self, schema_path: Path):
-        if schema_path not in self._schemas:
-            schema = json.loads(schema_path.read_text(encoding="utf-8"))
-            Draft202012Validator.check_schema(schema)
-            self._schemas[schema_path] = Draft202012Validator(
-                schema, format_checker=Draft202012Validator.FORMAT_CHECKER
-            )
-        return self._schemas[schema_path]
-```
+<CodeBlock language="python" title="libraries/JsonSchema.py">{JsonSchemaLibrary}</CodeBlock>
 
 ```robotframework
 *** Settings ***

@@ -46,17 +46,17 @@ Checked in version **0.9.7** (released November 2024; the repository was still u
   keywords.
 - **Timeout and cookies are library-wide.** `timeout=` and `cookies=` of `Create Session` apply
   to all sessions, and the last `Create Session` wins. Add cookies with `Update Session`, which
-  stores them with one session. [Requests and responses](requests_and_responses.md#sessions)
+  stores them with one session. [Requests and responses](requests_and_responses.mdx#sessions)
   explains this.
 - **TLS certificates are not checked by default.** `Create Session` has `verify=False` as its
   default, which also prints an `InsecureRequestWarning`. Pass `verify=${True}`, or the path
   to your company's CA bundle.
 - **Everything is logged.** Requests and responses, headers and bodies included, go to the log
   at `INFO` level. That helps debugging, and it means passwords and tokens end up in `log.html`
-  unless you take care: [Requests and responses](requests_and_responses.md#keep-secrets-out-of-the-log)
+  unless you take care: [Requests and responses](requests_and_responses.mdx#keep-secrets-out-of-the-log)
   shows how.
 - **No schema validation.** Checking the shape of a JSON body needs a small keyword of your
-  own; [Requests and responses](requests_and_responses.md#check-the-shape-with-a-schema) shows one.
+  own; [Requests and responses](requests_and_responses.mdx#check-the-shape-with-a-schema) shows one.
 
 Choose RequestsLibrary unless you have a reason not to. All examples in this section use it.
 
@@ -146,7 +146,7 @@ For an API with special needs, such as signed requests, a custom login flow or a
 protocol, a small [Python library](../extending_robot_framework/custom-libraries/python_library.md)
 of your own can be simpler than bending a generic library. Most teams do this for a handful of
 keywords next to RequestsLibrary, not instead of it: the schema keyword in
-[Requests and responses](requests_and_responses.md#check-the-shape-with-a-schema) is an example.
+[Requests and responses](requests_and_responses.mdx#check-the-shape-with-a-schema) is an example.
 
 ## How to compare them yourself
 

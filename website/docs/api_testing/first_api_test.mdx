@@ -121,6 +121,6 @@ booleans, such as `${420}` and `${True}`: `totalprice=420` without `${}` would s
 
 This suite is fine for a start, but it has the problems most API suites grow into: the tests call
 RequestsLibrary directly, so a change in the API means changing every test, and nothing cleans up
-the booking it creates. [Requests and responses](requests_and_responses.md) covers headers,
+the booking it creates. [Requests and responses](requests_and_responses.mdx) covers headers,
 authentication and better checks; [Suite design](suite_design.mdx) shows how to structure a
 suite that stays maintainable.
