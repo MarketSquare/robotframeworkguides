@@ -1,5 +1,5 @@
 *** Settings ***
-Library    Browser
+Library    Browser    timeout=30s
 Library    DateTime
 
 *** Variables ***
@@ -24,6 +24,7 @@ Open Insurance Application
 
 Enter Vehicle Data for Automobile
     Click    div.main-navigation >> "Automobile"
+    Wait For Load State    load
     Select Options By    id=make    text    Audi
     Fill Text    id=engineperformance    110
     Fill Text    id=dateofmanufacture    06/12/1980
