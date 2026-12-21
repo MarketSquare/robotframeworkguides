@@ -16,12 +16,14 @@ This page assumes you can already write and run a basic Robot Framework suite. S
 
 ## Root Folder
 
-- `requirements.txt` - Python dependencies or
 - `pyproject.toml` - Python dependencies
+- `uv.lock` - The resolved, exact versions of those dependencies
 - `Readme.md` - Project description
 - `.gitignore` - Lists files and folders to be ignored by git
 
 Depending on the project, the root folder can contain additional files, e.g. `.gitlab-ci.yml` for a GitLab CI Pipeline.
+
+Older projects often declare their dependencies in a `requirements.txt` instead. See [Dependency Management](/docs/building-a-project/dependency-management) for why a `pyproject.toml` plus a `uv.lock` lockfile is recommended for new projects.
 
 ## Test Suites
 
@@ -60,7 +62,7 @@ Find some example project structures below.
 
 A flat project structure for a simple project with a few test cases and keywords.  
 All test suites are in the `tests/` folder and all keywords, variables and python libraries are in the `resources/` folder.  
-The project root folder contains the `.gitlab-ci.yml` file for CI/CD, the `.gitignore` file for git, the `README.md` file for documentation and the `requirements.txt` file for dependencies.
+The project root folder contains the `.gitlab-ci.yml` file for CI/CD, the `.gitignore` file for git, the `README.md` file for documentation and the `pyproject.toml` / `uv.lock` files for dependencies.
 
 
 ```text
@@ -80,7 +82,8 @@ my_project
 ├── .gitlab-ci.yml
 ├── .gitignore
 ├── README.md
-├── requirements.txt
+├── pyproject.toml
+├── uv.lock
 ```	
 
 The tests/suiteA.robot file looks like this:
@@ -106,7 +109,7 @@ A project structure for a more complex project with more test cases and keywords
 Test Suites are organized in subfolders in the `tests/` folder.
 Keywords, variables and python libraries are organized in subfolders in the `resources/` folder.
 Test Data files - like Python or Yaml Variable files - are organized in subfolders in the `data/` folder.  
-The project root folder contains the `.gitlab-ci.yml` file for CI/CD, the `.gitignore` file for git, the `README.md` file for documentation and the `requirements.txt` file for dependencies.
+The project root folder contains the `.gitlab-ci.yml` file for CI/CD, the `.gitignore` file for git, the `README.md` file for documentation and the `pyproject.toml` / `uv.lock` files for dependencies.
 
 ```text
 my_project
@@ -149,7 +152,8 @@ my_project
 ├── .gitlab-ci.yml
 ├── .gitignore
 ├── README.md
-├── requirements.txt
+├── pyproject.toml
+├── uv.lock
 ```
 
 The tests/authentication/login.robot file looks like this:
@@ -278,10 +282,11 @@ To run the tests from CI/CD, you also need to configure the `--pythonpath` argum
     ```yaml
     robot:
       stage: test
-      image: python:3.8
+      image: python:3.12
       script:
-        - pip install -r requirements.txt
-        - robot --pythonpath . tests/
+        - pip install uv
+        - uv sync --frozen
+        - uv run robot --pythonpath . tests/
     ```
 
 #### Using CI_PROJECT_DIR variable
@@ -292,10 +297,11 @@ The `CI_PROJECT_DIR` variable contains the absolute path to the project root fol
     ```yaml
     robot:
       stage: test
-      image: python:3.8
+      image: python:3.12
       script:
-        - pip install -r requirements.txt
-        - robot --pythonpath $CI_PROJECT_DIR tests/
+        - pip install uv
+        - uv sync --frozen
+        - uv run robot --pythonpath $CI_PROJECT_DIR tests/
     ```  
 
 ----

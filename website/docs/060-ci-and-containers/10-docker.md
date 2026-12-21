@@ -5,7 +5,7 @@ description: How to build a Docker image that runs a Robot Framework suite, and 
 tags: [docker, containers]
 content_type: how-to
 status: current
-applicable_versions: "the Browser Library example builds FROM mcr.microsoft.com/playwright:focal — that tag still resolves, but it has not been rebuilt since August 2024 and Ubuntu 20.04 (focal) is out of standard support, so it ships an old Playwright"
+applicable_versions: "the Browser Library example builds FROM mcr.microsoft.com/playwright:v1.62.1-noble, matching the Playwright version bundled with robotframework-browser 20.4.0; the pull examples pin marketsquare/robotframework-browser:20.4.0"
 ---
 
 This page is for Robot Framework users who want to run their test suite inside a Docker container, so it behaves the same on a laptop, a colleague's machine, or a CI runner. It covers installing Docker, building your own Robot Framework image, and a couple of popular pre-built images you can pull instead.
@@ -137,21 +137,26 @@ RUN pip install --no-cache-dir -r requirements.txt
 An image containing robotframework and robotframework-browser.  
 It is based on `playwright` baseimage, as it contains necessary dependencies like nodejs and npm.
 
-:::caution[Pin a current base image tag]
-The `focal` tag below still exists, but Microsoft has not rebuilt it since 16 August 2024, and Ubuntu 20.04 (focal) has left standard support — so the Playwright and browser versions inside it are frozen. For a new image, pick a current versioned tag from the [Playwright Docker documentation](https://playwright.dev/docs/docker) instead, for example `mcr.microsoft.com/playwright:v1.63.0-noble`, and make sure it matches the Playwright version your `robotframework-browser` release expects.
+:::caution[Pin a base image tag that matches your Browser Library]
+Earlier versions of this page used the unversioned `mcr.microsoft.com/playwright:focal` tag. That tag still resolves, but Microsoft has not rebuilt it since 16 August 2024 and Ubuntu 20.04 (focal) has left standard support, so its Playwright, Python and browser versions are frozen — focal only ships Python 3.8, which caps `robotframework-browser` at 18.8.1.
+
+Pick a current versioned tag from the [Playwright Docker documentation](https://playwright.dev/docs/docker) instead, and match it to the Playwright version your Browser Library release bundles: `robotframework-browser` ships a pinned Playwright in its Node wrapper, and `rfbrowser init` installs the browsers for exactly that version. Version 20.4.0 bundles Playwright 1.62.1, hence `v1.62.1-noble` below. The base image bakes its browsers into `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`, and `rfbrowser init` installs into the same directory: when the versions match it finds them already there, and when they drift apart it downloads a second set alongside — bloating the image, and only the second set is the one Browser Library actually drives.
 :::
 
 ``` Dockerfile title="Dockerfile"
-FROM mcr.microsoft.com/playwright:focal
+FROM mcr.microsoft.com/playwright:v1.62.1-noble
 USER root
-RUN apt-get update
-RUN apt-get install -y python3-pip
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3-venv \
+ && rm -rf /var/lib/apt/lists/*
 USER pwuser
-RUN pip3 install --user robotframework
-RUN pip3 install --user robotframework-browser
-RUN ~/.local/bin/rfbrowser init
+# Ubuntu 24.04 (noble) marks its system Python as externally managed (PEP 668),
+# so `pip install --user` is refused. Install into a virtualenv instead.
+RUN python3 -m venv /home/pwuser/venv
+ENV PATH="/home/pwuser/venv/bin:${PATH}"
+RUN pip install --no-cache-dir robotframework robotframework-browser==20.4.0
+RUN rfbrowser init
 ENV NODE_PATH=/usr/lib/node_modules
-ENV PATH="/home/pwuser/.local/bin:${PATH}"
 ```
 
 
@@ -162,17 +167,26 @@ ENV PATH="/home/pwuser/.local/bin:${PATH}"
 https://github.com/MarketSquare/robotframework-browser/tree/main/docker
 
 ``` bash
-docker pull marketsquare/robotframework-browser
+docker pull marketsquare/robotframework-browser:20.4.0
 ```
 
-The image comes with the latest robotframework-browser and robotframework, and with pre-initialized browsers and other dependencies for running headful tests in the container.
+The image comes with robotframework-browser and robotframework, and with pre-initialized browsers and other dependencies for running headful tests in the container.
+
+:::tip[Pin the tag]
+Upstream documents this image as `docker pull marketsquare/robotframework-browser`, which means `:latest`. That is a moving target across **major** versions — the tag rolled from 19.x to 20.0.0 on 7 June 2026 — so a pipeline that was green yesterday can break today without anyone touching the repository. Pin the tag you tested with (`:20.4.0` at the time of writing) and raise it deliberately; the [tag list on Docker Hub](https://hub.docker.com/r/marketsquare/robotframework-browser/tags) shows what is available.
+:::
 
 Example usage:
 ``` bash
-docker run --rm -v $(pwd)/atest/test/:/test --ipc=host --user pwuser --security-opt seccomp=seccomp_profile.json marketsquare/robotframework-browser:latest bash -c "robot --outputdir /test/output /test"
+# The seccomp profile is not part of the image — download it first.
+wget https://raw.githubusercontent.com/microsoft/playwright/main/utils/docker/seccomp_profile.json
+
+docker run --rm -v $(pwd)/atest/test/:/test --ipc=host --user pwuser --security-opt seccomp=seccomp_profile.json marketsquare/robotframework-browser:20.4.0 bash -c "robot --outputdir /test/output /test"
 ```
 
 `docker run -v` is used to mount the directory containing tests on the supervising machine. In this example robot output will also be output inside the test directory
+
+The `--ipc=host` and `--security-opt seccomp=seccomp_profile.json` flags are what upstream recommends for best Chrome compatibility. `seccomp_profile.json` is a file **you** provide: without the `wget` above, `docker run` aborts with `no such file or directory` before the container starts. If you do not need Chrome, you can leave both flags off.
 
 ### ppodgorsek/robot-framework
 

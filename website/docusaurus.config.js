@@ -196,7 +196,7 @@ const config = {
       prism: {
         theme: lightCodeTheme,
         darkTheme: darkCodeTheme,
-        additionalLanguages: ['robotframework', 'rust'],
+        additionalLanguages: ['robotframework', 'rust', 'powershell', 'bash', 'json', 'yaml', 'shell-session'],
       },
       algolia: {
         // The application ID provided by Algolia

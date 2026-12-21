@@ -18,6 +18,10 @@ This page assumes you are comfortable building Python extension modules from ano
 
 Create a dynamic system library (crate_type = "cdylib") from the following source code.
 
+:::info[PyO3 version]
+This example targets **PyO3 0.29** and uses its `Bound` API. The older "GIL Refs" API - module functions taking `_py: Python` and `m: &PyModule` - was deprecated in PyO3 0.21 and **removed in PyO3 0.23**, so snippets written against it no longer compile with current PyO3.
+:::
+
 ```rust
 #![allow(non_snake_case)]
 
@@ -45,7 +49,7 @@ fn sum_values(a: HashMap<String, i32>) -> PyResult<i32> {
 }
 
 #[pymodule]
-fn RustyLibrary(_py: Python, m: &PyModule) -> PyResult<()> {
+fn RustyLibrary(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sum_as_string, m)?)?;
     m.add_function(wrap_pyfunction!(join_strings, m)?)?;
     m.add_function(wrap_pyfunction!(sum_values, m)?)?;
@@ -77,7 +81,7 @@ Dictionary Argument Conversion Test
     Should Be Equal    ${z}    ${33}
 ```
 
-A complete working example that includes all build files (e.g. Cargo.toml) can be found on [GitHub / mneiferbag / robot-python-test-library](https://github.com/mneiferbag/robot-rust-test-library).
+A complete working example that includes all build files (e.g. Cargo.toml) can be found on [GitHub / mneiferbag / robot-python-test-library](https://github.com/mneiferbag/robot-rust-test-library). Note that this reference repository pins an older PyO3 release and therefore still uses the GIL Refs signature shown in the PyO3 version note above.
 
 ## Where to go next
 

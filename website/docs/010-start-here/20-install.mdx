@@ -42,11 +42,42 @@ to="/docs/start-here/editors"
 <Tabs>
 <TabItem value="Windows" label="Windows" default>
 
+:::tip[Use the Python install manager]
+Since Python 3.14 the classic python.org *full installer* is
+[deprecated (More info here.)](https://docs.python.org/3/using/windows.html#the-full-installer-deprecated)
+and will not be produced for Python 3.16 or later. The recommended way to install
+Python on Windows is now the
+[Python install manager](https://docs.python.org/3/using/windows.html#python-install-manager).
+:::
+
+Install the Python install manager from the
+[Microsoft Store](https://apps.microsoft.com/detail/9nq7512cxl7t), or from a command line:
+
+```powershell title="PowerShell"
+winget install 9NQ7512CXL7T
+```
+
+Then install a Python runtime:
+
+```powershell title="PowerShell"
+py install 3.14
+```
+
+On the first install you are offered to add `%LocalAppData%\Python\bin` to your `PATH`.
+Accept it if you want to call `python` directly instead of going through `py`.
+
+
+<details>
+
+<summary>Using the deprecated full installer</summary>
+
+The screen recordings below show an older installer UI and are kept for reference.
+
 ![Install Python Windows](/img/getting_started/installpywin.gif)  
 
 Download and run the [Python](https://www.python.org/downloads/) installer
 
-1. Select option `Add Python 3.X to PATH`
+1. Select option `Add python.exe to PATH` (older installers label this checkbox `Add Python 3.X to PATH`)
 2. (optional) install to a sub-folder on root of your drive (e.g. C:\Python3.X)
 3. Open a command line by
     1. pressing `Windows key + R`
@@ -56,6 +87,8 @@ Download and run the [Python](https://www.python.org/downloads/) installer
 python -V
 ```
 ![Check Python version](/img/getting_started/checkpythonwin.gif)
+
+</details>
 </TabItem>
 <TabItem value="Linux" label="Linux">
 

@@ -18,11 +18,12 @@ and debugging suites from the IDE.
 This page assumes Python and Robot Framework are already installed on your machine. If not, start with [Install](/docs/start-here/install). If you have not decided on an editor yet, see [Editors for Robot Framework](/docs/start-here/editors).
 :::
 
-[PyCharm](https://www.jetbrains.com/pycharm/) is a free and open-source IDE for Python.
+[PyCharm](https://www.jetbrains.com/pycharm/) is JetBrains' IDE for Python. Its core
+features are free to use; a paid Pro subscription adds further features.
 
 Popular plugins for Robot Framework:
-- [RobotCode](https://plugins.jetbrains.com/plugin/26216-robotcode--robot-framework-support)
-- [Hyper RobotFramework Support](https://plugins.jetbrains.com/plugin/16382-hyper-robotframework-support)
+- [RobotCode](https://plugins.jetbrains.com/plugin/26216-robotcode--robot-framework-support) — actively maintained (2.7.0, July 2026) and the one we recommend.
+- [Hyper RobotFramework Support](https://plugins.jetbrains.com/plugin/16382-hyper-robotframework-support) — barely maintained; its last release is 0.1.18 from September 2024.
 
 <iframe width="560" height="315" src="https://www.youtube.com/embed/srgZ3eQ6erw" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
@@ -34,7 +35,13 @@ There are two installation approaches:
 - The one recommended by JetBrains, using the [Toolbox App](https://www.jetbrains.com/toolbox-app/).
 - The alternative [stand-alone installation](https://www.jetbrains.com/help/pycharm/2021.3/installation-guide.html#standalone)
 
-Make sure to install the free `PyCharm Community Edition` and not the `PyCharm Professional` version.
+There is only one PyCharm to download. Since the 2025.1 release JetBrains has
+[unified the former Community and Professional editions](https://www.jetbrains.com/help/pycharm/unified-pycharm.html)
+into a single product, and 2025.2 was the last standalone Community Edition
+release. Install that unified PyCharm: everything in this guide works with its
+free core features, so you do not need a Pro subscription. New installations
+start with a one-month Pro trial; when it ends, PyCharm keeps working on the
+free tier.
 
 ## Install the plugin
 
@@ -58,6 +65,13 @@ We strongly recommend to only install [RobotCode](https://robotcode.io).
 </TabItem>
 
 <TabItem value="Hyper RobotFramework Support" label="Hyper RobotFramework Support">
+
+:::warning[Only if RobotCode does not work for you]
+This plugin's last release is 0.1.18 from September 2024, against RobotCode 2.7.0
+from July 2026. It declares no upper IDE compatibility bound, so the Marketplace
+will still offer it, but it is not being kept up with Robot Framework or PyCharm
+releases. Use it only as a fallback, and never alongside RobotCode.
+:::
 
 1. Press `Ctrl + Alt + S` to open the settings dialog
 2. Select `Plugins`

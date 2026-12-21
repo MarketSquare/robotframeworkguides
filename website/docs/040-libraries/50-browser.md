@@ -44,15 +44,21 @@ $ npm --version
 8.19.2
 ```
 
+`rfbrowser init` installs the Node dependencies and then downloads the Playwright browser binaries — several hundred megabytes, so expect it to take a minute or two. Its output is timestamped log lines and download progress, abridged here:
+
 ```shell
 $ pip install robotframework-browser
 
 $ rfbrowser init
-Installing playwright...
-Installing playwright-chromium...
-Installing playwright-firefox...
-Installing playwright-webkit...
-Done!
+2026-09-13 16:25:35,991 [INFO    ] ======================================================================
+2026-09-13 16:25:35,991 [INFO    ] Installing node dependencies...
+2026-09-13 16:25:37,072 [INFO    ] added 73 packages, and audited 74 packages in 917ms
+2026-09-13 16:25:37,080 [INFO    ] Installing browser binaries to .../site-packages/Browser/wrapper
+2026-09-13 16:25:37,080 [INFO    ] npx --quiet playwright install
+2026-09-13 16:25:38,360 [INFO    ] total: 178.7 MiB, progress: 0% 0.0s
+2026-09-13 16:26:23,985 [INFO    ] total: 178.7 MiB, progress: 100% 0.0s
+2026-09-13 16:27:04,809 [INFO    ] rfbrowser init completed
+2026-09-13 16:27:04,809 [INFO    ] ======================================================================
 ```
 
 

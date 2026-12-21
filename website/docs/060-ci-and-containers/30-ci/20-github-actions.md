@@ -4,7 +4,7 @@ description: How to run a Robot Framework web test suite in GitHub Actions, publ
 tags: [ci, github-actions]
 content_type: how-to
 status: current
-applicable_versions: "example pins robotframework==4.1.3 and actions/checkout@v3"
+applicable_versions: "example pins robotframework==7.4.2 on Python 3.12, with actions/checkout@v7, actions/setup-python@v7 and actions/upload-artifact@v7 (all node24)"
 ---
 
 # GitHub Actions
@@ -51,12 +51,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.10'
+          python-version: '3.12'
 
       - name: Install dependencies
         run: |
@@ -65,16 +65,25 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Robot Framework tests
+        id: robot
         env:
           WORK_TOKEN: ${{ secrets.GIT_TOKEN }}
           TZ: Asia/Ho_Chi_Minh
+        # continue-on-error lets the workflow reach the upload and gate steps
+        # below even when tests fail. The gate step decides the job result.
+        continue-on-error: true
         run: |
-          if ! robot --outputdir results --exclude skip tests/; then
+          status=0
+          robot --outputdir results --exclude skip tests/ || status=$?
+
+          if [ "$status" -ne 0 ]; then
               echo "Robot Framework tests failed. Rerunning failed tests..."
               if [ -f results/output.xml ]; then
                   robot --rerunfailed results/output.xml --outputdir results_rerun tests/ || true
                   if [ -f results_rerun/output.xml ]; then
-                      rebot --output results/output.xml --log results/log.html --report results/report.html --merge results/output.xml results_rerun/output.xml
+                      # rebot exits non-zero when the merged result still has failures.
+                      status=0
+                      rebot --output results/output.xml --log results/log.html --report results/report.html --merge results/output.xml results_rerun/output.xml || status=$?
                   else
                       echo "No output.xml file found from rerun. Skipping merge."
                   fi
@@ -83,16 +92,33 @@ jobs:
               fi
           fi
 
+          if [ "$status" -eq 0 ]; then
+              echo "tests-failed=false" >> "$GITHUB_OUTPUT"
+          else
+              echo "tests-failed=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "Script execution completed"
-        continue-on-error: true
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           path: ./results
           name: robot-test-results
           retention-days: 3
+
+      - name: Fail the job if tests are still failing
+        if: steps.robot.outputs.tests-failed == 'true'
+        run: |
+          echo "::error::Robot Framework still reports failing tests after the rerun. See the robot-test-results artifact."
+          exit 1
 ```
+
+:::caution[Make the job actually fail]
+`continue-on-error: true` on a test step swallows the result: without the final gate step the job stays green no matter how red the suite is. The same is true of a plain `if ! robot ...; then ... fi` — an `if` statement returns `0` in both branches, so the shell exits successfully even though every test failed.
+
+The version above therefore records the outcome in a step output (`tests-failed`) and re-raises it in a last step. `rebot --merge` is the source of truth after a rerun: it exits non-zero when the *merged* result still contains failures, so a test that passes on the second attempt no longer fails the job. If you would rather not have flaky reruns hide real failures, drop the rerun block and let `robot` decide on its own.
+:::
 
 ## Explanation of Workflow Steps
 
@@ -100,27 +126,36 @@ jobs:
    - This step uses `actions/checkout` to check out the repository code.
 
 2. **Set Up Python**:
-   - This step sets up Python version 3.10 using `actions/setup-python`.
+   - This step sets up Python version 3.12 using `actions/setup-python`.
 
 3. **Install Dependencies**:
    - Upgrades pip and installs the dependencies specified in `requirements.txt`.
 
     ```requirements.txt
-    requests==2.32.3
-    robotframework==4.1.3
-    robotframework-appiumlibrary==2.1.0
+    requests==2.34.2
+    robotframework==7.4.2
+    robotframework-appiumlibrary==3.2.1
     robotframework-jsonlibrary==0.5
-    robotframework-pythonlibcore==4.4.1
-    robotframework-seleniumlibrary==6.3.0
-    robotframework-tidy==4.0
-    selenium==4.12
+    robotframework-pythonlibcore==4.6.0
+    robotframework-seleniumlibrary==6.9.0
+    robotframework-tidy==4.18.0
+    selenium==4.49.0
     ```
 
+    :::note[These pins are a snapshot, not a recommendation]
+    Pinning is the right habit for CI — an unpinned install turns every run into a lottery — but the numbers above are only the versions that were current when this page was written. Generate your own set from a working environment (`pip freeze > requirements.txt`) and raise it deliberately.
+
+    Note that the pins and the `python-version` above belong together. Older Robot Framework releases restrict which Python versions you can use, and they also lack syntax that today's guides assume, such as `WHILE`, `TRY/EXCEPT` and `VAR`. If you copy an old pin set, you silently inherit its Python ceiling too.
+    :::
+
 4. **Run Robot Framework Tests**:
-   - Executes Robot Framework tests and handles test results. If tests fail, it reruns the failed tests and merges results if necessary.
+   - Executes Robot Framework tests and handles test results. If tests fail, it reruns the failed tests and merges results if necessary. The outcome is recorded in the `tests-failed` step output rather than failing the step directly, so that the artifact upload still runs.
 
 5. **Upload Artifact**:
-   - Uses `actions/upload-artifact` to upload test results for further analysis or archival. The results are retained for 3 days.
+   - Uses `actions/upload-artifact` to upload test results for further analysis or archival. `if: always()` makes sure the reports are uploaded on failing runs too — which is when you need them most. The results are retained for 3 days.
+
+6. **Fail the Job if Tests Are Still Failing**:
+   - Re-raises the recorded outcome so a red suite produces a red check. Without this step the workflow would report success no matter what the tests did — see the caution above.
 
 ## Triggering the Workflow
 

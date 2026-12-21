@@ -176,6 +176,19 @@ Note the order in the output: `uv build` builds the sdist first and then builds 
 
 This is the part that catches Robot Framework authors out. A library often ships `.resource` or `.robot` files, JSON schemas or other data, and those are not Python modules — so nothing includes them automatically just because they are in the repository.
 
+The `example.resource` from the layout above builds a higher-level keyword on top of the library's own keywords:
+
+```robotframework title="src/ExampleLibrary/resources/example.resource"
+*** Settings ***
+Library    ExampleLibrary
+
+*** Keywords ***
+Greet Loudly
+    [Arguments]    ${name}
+    ${greeting}=    Shout    Hello ${name}
+    RETURN    ${greeting}
+```
+
 The rule with hatchling is simple: **files inside the package directory are included; files outside it are not.** Put `example.resource` in `src/ExampleLibrary/resources/` and it ships. Put it in a top-level `resources/` folder next to `pyproject.toml` and it does not, no matter that it sits in the same repository.
 
 Verify it rather than trusting it — look inside the wheel, which is just a zip:

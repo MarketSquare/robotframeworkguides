@@ -135,7 +135,7 @@ from robot.api import ExecutionResult
 result = ExecutionResult('output.xml')
 stats = result.statistics
 print(f"Number of Failed Tests: {stats.total.failed}")
-print(f"Total number of Tests: {stats.total.passed}")
+print(f"Total number of Tests: {stats.total.total}")
 ```
 
 You can also create a table in a markdown file `report.md`with the results.

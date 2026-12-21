@@ -691,6 +691,21 @@ Alle Pfad- und Zeilenangaben der sechs Detailberichte sind nach der Sidebar-Umst
 
 Die 🟠- und 🟡-Befunde, die widerlegten Alt-Befunde, die falsch diagnostizierten Fälle, die zwölf Maintainer-Entscheidungen und die Liste dessen, was nicht verifizierbar war, stehen in **`.review-details/verify/FINDINGS.md`**. Die sechs Einzelberichte mit Beleg-Details, Link-Tabellen und Ausführungsprotokollen liegen daneben: `start-here-about.md`, `authoring-project.md`, `libraries-reporting.md`, `execution-examples.md`, `ci-containers.md`, `extending-blog.md`.
 
+### 10.4 Stand der Abarbeitung
+
+| | Anzahl | Zustand |
+| --- | ---: | --- |
+| 🔴 Hoch | 24 | behoben, committet in `efc92166` |
+| 🟠 Mittel | 48 | behoben, **nicht committet** |
+| 🟡 Niedrig | 75 | offen |
+| `NF-*` Nachträge | 8 | offen (Ausnahme: **NF-5** wurde beim CC-9-Fix miterledigt) |
+
+**Acht Nachträge (`NF-1` … `NF-8`)** sind erst *beim Beheben* aufgetaucht, weil die Auditoren mangels installierter Library nur lesen statt ausführen konnten. Sie stehen im Abschnitt „Nachträge aus der Umsetzung" in `FINDINGS.md`. Der gravierendste:
+
+> **NF-1 (🔴)** — `static/code-examples/browser/insurance.robot` **läuft nicht mehr** gegen die Tricentis-Demo-App: `Enter Insurant Data` bricht mit `TimeoutError … element is not visible` ab. Nachweislich vorbestehend — die Fassung aus `git show HEAD:` scheitert identisch. Die Seite bietet das Beispiel als vollständigen, lauffähigen Download an.
+
+Ebenfalls beim Abarbeiten korrigiert wurden **sechs Befunde, deren Diagnose oder Beleg nicht stimmte** — darunter **EB-6**, dessen vorgeschlagener Fix (`BuiltIn().fatal_error()` / `raise FatalError` im Listener) nachweislich wirkungslos ist: RF fängt die Exception und führt den nächsten Test aus. Sie stehen unter „Falsch diagnostiziert" in `FINDINGS.md`.
+
 ---
 
 ## Anhang: Detailberichte

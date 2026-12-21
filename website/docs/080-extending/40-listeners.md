@@ -38,7 +38,7 @@ This page assumes you are comfortable writing Python and have a Robot Framework 
 
 There are two versions of the Listener Interface - v2 and v3.
 
-[Listener Interface Versions](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#listener-interface-methods)
+[Listener Interface Versions](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#listener-interface-versions)
 
 Inside the Listener file, you need to define a variable called `ROBOT_LISTENER_API_VERSION` and set it to either `2` or `3`.
 
@@ -243,6 +243,12 @@ class RobotListenerV3:
     def end_suite(self, suite, result):
         pass
 
+    def start_keyword(self, data, result):
+        pass
+
+    def end_keyword(self, data, result):
+        pass
+
     def log_message(self, message):
         pass
 
@@ -269,14 +275,18 @@ class RobotListenerV3:
 ```	
 </details>
 
+:::note[Keyword hooks in v3]
+`start_keyword` and `end_keyword` are available in the v3 interface as well. Since Robot Framework 7.0 the v3 interface additionally offers more specific hooks such as `start_user_keyword`/`end_user_keyword`, `start_library_keyword`/`end_library_keyword`, the control structure hooks (`start_for`, `start_if`, `start_while`, `start_try`, …) and the generic `start_body_item`/`end_body_item` fallbacks.
+:::
+
 ## Example Listeners
 
-### Stop on Failure Listener
+### Pause on Failure Listener
 
-A Listener which stops the execution of the test suite if a test fails.
+A Listener which pauses the execution and waits for you to press enter whenever a test fails. It does **not** abort the run: once you press enter, the remaining tests are executed as usual. If you want the run to stop on the first failure, use the `--exitonfailure` command line option instead.
 
 ```python title="listener.py"
-"""Listener that stops execution if a test fails."""
+"""Listener that pauses execution if a test fails."""
 
 ROBOT_LISTENER_API_VERSION = 3
 

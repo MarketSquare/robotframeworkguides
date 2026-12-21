@@ -8,12 +8,16 @@ status: current
 applicable_versions: version-independent
 ---
 
-[SeleniumLibrary](https://github.com/robotframework/SeleniumLibrary/) is a web testing library for [Robot Framework](https://robotframework.org) that utilizes the [Selenium](https://www.seleniumhq.org/) tool internally. It is a mature, widely-adopted choice, especially useful if you need broad browser/driver coverage or already have Selenium-based infrastructure. For projects starting fresh, also consider the newer [Browser Library](/docs/libraries/browser) — see [How to find the right library](/docs/libraries/how-to-choose) for the trade-offs. The project is hosted on [GitHub](https://github.com/robotframework/SeleniumLibrary) and downloads can be found from [PyPI](https://pypi.python.org/pypi/robotframework-seleniumlibrary).
+[SeleniumLibrary](https://github.com/robotframework/SeleniumLibrary/) is a web testing library for [Robot Framework](https://robotframework.org) that utilizes the [Selenium](https://www.selenium.dev/) tool internally. It is a mature, widely-adopted choice, especially useful if you need broad browser/driver coverage or already have Selenium-based infrastructure. For projects starting fresh, also consider the newer [Browser Library](/docs/libraries/browser) — see [How to find the right library](/docs/libraries/how-to-choose) for the trade-offs. The project is hosted on [GitHub](https://github.com/robotframework/SeleniumLibrary) and downloads can be found from [PyPI](https://pypi.python.org/pypi/robotframework-seleniumlibrary).
 
 See [Keyword Documentation](https://robotframework.org/SeleniumLibrary/SeleniumLibrary.html) for available keywords and more information about the library in general.
 
 :::note[Before you start]
-This page assumes Robot Framework is installed. See [Install](/docs/start-here/install). SeleniumLibrary also needs a WebDriver executable (e.g. ChromeDriver, GeckoDriver) matching your installed browser version — see the [Selenium documentation](https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/driver_location/) for driver setup.
+This page assumes Robot Framework is installed. See [Install](/docs/start-here/install).
+
+You do **not** need to download a WebDriver executable yourself. [Selenium Manager](https://www.selenium.dev/documentation/selenium_manager/) has shipped with Selenium since 4.6 (2022-11-04); it detects your installed browser and fetches a matching driver on the first `Open Browser`. SeleniumLibrary 6.9.0 requires Selenium 4.25 or newer, so any current installation has it.
+
+Only reach for a manually installed ChromeDriver or GeckoDriver if Selenium Manager cannot resolve one — see [driver location troubleshooting](https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/driver_location/).
 :::
 
 ## Installation instructions

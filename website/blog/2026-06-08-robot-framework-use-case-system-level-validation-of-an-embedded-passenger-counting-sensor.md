@@ -136,5 +136,5 @@ Taken together, the project did not simply automate the existing manual procedur
 \[4\] Verband Deutscher Verkehrsunternehmen e. V. VDV 301–1 IBIS-IP Teil 1: Systemarchitektur. [https://www.vdv.de/vdv-301-1-ibis-ip-teil-1-systemarchitektur.pdfx?forced=true](https://www.vdv.de/vdv-301-1-ibis-ip-teil-1-systemarchitektur.pdfx?forced=true) (accessed 30 March 2026).  
 \[5\] ITxPT. Specifications. [https://itxpt.org/specifications/](https://itxpt.org/specifications/) (accessed 30 March 2026).  
 \[6\] Verband Deutscher Verkehrsunternehmen e. V. 301–2-SDS V2.1 BasicServices. [https://www.vdv.de/301-2-sds-v2-1-basicservices.pdfx?forced=false](https://www.vdv.de/301-2-sds-v2-1-basicservices.pdfx?forced=false) (accessed 30 March 2026).  
-\[7\] Robot Framework. Requests Library — Robot Framework. [https://docs.robotframework.org/docs/different_libraries/requests](https://docs.robotframework.org/docs/different_libraries/requests) (accessed 30 March 2026).  
+\[7\] Robot Framework. Requests Library — Robot Framework. [/docs/libraries/requests](/docs/libraries/requests) (accessed 30 March 2026).  
 \[8\] comlet Verteilte Systeme GmbH. [https://www.comlet.de/?lang=en](https://www.comlet.de/?lang=en) (accessed 30 March 2026).

@@ -34,6 +34,8 @@ When the user enters their username and password and clicks the login button
 Then the user should be directed to the home page.
 ```
 
+In Robot Framework the Given/When/Then steps are ordinary keyword calls, so the same suite also has to define the keywords behind them:
+
 ```robotframework
 *** Test Cases ***
 Login With Admin
@@ -46,9 +48,35 @@ Login With Invalid User
     When I login with username "invalid" and password "invalid"
     Then I should see the error message
     And I should be able to login again
+
+*** Keywords ***
+I am on the login page
+    Log To Console    I am on the login page
+
+I login with username "${username}" and password "${password}"
+    IF    "${username}" == "admin" and "${password}" == "admin"
+        VAR    ${login_status}    True    scope=TEST
+    ELSE
+        VAR    ${login_status}    False    scope=TEST
+    END
+
+I should see the welcome page
+    Should Be Equal    ${login_status}    True    Welcome page is not displayed
+
+I should see the error message
+    Should Be Equal    ${login_status}    False    Error message is not displayed
+
+I should be able to login again
+    Log To Console    The login page is displayed again
 ```
 
+## How Robot Framework maps the steps to keywords
 
+Two built-in mechanics make the block above work — neither of them needs an extra library.
+
+**Prefix stripping.** Robot Framework ignores a leading `Given`, `When`, `Then`, `And` or `But` when it looks for a keyword. That is why the keyword is defined as `I am on the login page` while the test calls it as `Given I am on the login page`. It also means a `Given` step and an `And` step can reuse the same keyword. Since Robot Framework 6.0 the prefixes are also recognized in the [other languages](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#translations) Robot Framework supports.
+
+**Embedded arguments.** The keyword name `I login with username "${username}" and password "${password}"` contains variables, so the call `When I login with username "admin" and password "admin"` matches it and binds `${username}` to `admin` and `${password}` to `admin`. This is what keeps the step readable as a sentence instead of pushing the values into a separate argument column.
 
 <details>
   <summary>Let me run it</summary>

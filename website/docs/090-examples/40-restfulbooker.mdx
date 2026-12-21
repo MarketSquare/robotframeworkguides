@@ -1,7 +1,7 @@
 ---
 sidebar_label: Restful Booker
 title: Restful Booker
-description: A RequestsLibrary example that authenticates, creates, reads, and deletes bookings against the Restful Booker demo API, demonstrating REST API testing with Robot Framework.
+description: A RequestsLibrary example that authenticates, creates, reads, and deletes bookings against the Restful Booker demo API, demonstrating REST API testing with Robot Framework and reusing a suite-scoped auth token.
 tags: [examples, api-testing]
 content_type: how-to
 status: current
@@ -11,7 +11,11 @@ applicable_versions: version-independent
 This example uses [RequestsLibrary](/docs/libraries/requests) to authenticate
 against the Restful Booker demo API, then create, read, and delete a booking.
 It demonstrates sending JSON payloads, asserting on the response, and reusing
-a suite-level session across test cases.
+a suite-scoped auth token across test cases: the `Suite Setup` authenticates
+once and stores the token with `Set Suite Variable`, so later tests can use it
+without logging in again. The requests themselves use full URLs rather than a
+RequestsLibrary session — see [RequestsLibrary](/docs/libraries/requests) for
+the session-based style.
 
 :::note[Before you start]
 

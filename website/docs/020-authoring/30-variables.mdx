@@ -3,7 +3,7 @@ description: How to declare, scope, and load variables in Robot Framework, inclu
 tags: [syntax, variables]
 content_type: how-to
 status: current
-applicable_versions: "predates Robot Framework 7's VAR syntax; still teaches the now less-recommended Set Variable / Set Suite Variable / Set Global Variable keywords"
+applicable_versions: "Robot Framework 7.0 and newer for the VAR syntax; the Set Variable / Set Suite Variable / Set Global Variable keywords it replaces are still documented for older code"
 ---
 
 # Variables
@@ -56,17 +56,74 @@ My Keyword
 ## Set Variables in Test Cases and Keywords
 
 Besides the \*\*\* Variables \*\*\* section, variables can also be set dynamically in test cases and keywords.
-Variables are set by the return value of a keyword.
-There are some Keywords which set variables values explicitly, like
+Variables are set by the return value of a keyword, or explicitly with the
+[`VAR` syntax](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#var-syntax),
+which was introduced in Robot Framework 7.0 and is the recommended way to do this today.
+
+`VAR` takes the variable name, its value, and — optionally — a `scope=`:
+
+| `scope=` | The variable is available … |
+|---|---|
+| `LOCAL` (the default) | only inside the current test case or keyword |
+| `TEST` (or `TASK`) | for the rest of the current test case, including keywords it calls |
+| `SUITE` | for the rest of the current suite |
+| `SUITES` | for the rest of the current suite and its child suites |
+| `GLOBAL` | for the rest of the whole run |
+
+Example:
+
+```robotframework
+*** Test Cases ***
+
+Test Case 1
+    VAR    ${my_local_var}    Hello World
+    Log    ${my_local_var}    # Pass: Logs the value of the variable
+    VAR    ${my_suite_var}    I'm a suite variable    scope=SUITE
+    VAR    ${my_global_var}    I'm a global variable    scope=GLOBAL
+
+Test Case 2
+    Log    ${my_local_var}    # Fails: Variable only exists in the scope of Test Case 1
+    Log    ${my_suite_var}    # Pass: Variable exists for the scope of the whole suite
+    Log    ${my_global_var}   # Pass: Variable exists for the scope of the whole test run
+
+Test Case 3
+    My Keyword
+    Log    ${my_keyword_var}    # Fails: Variable only exists in the scope of My Keyword
+    Log    ${my_test_var}    # Pass: Variable exists in the scope of the test case
+
+*** Keywords ***
+My Keyword
+    VAR    ${my_keyword_var}    Hello Keyword
+    Log    ${my_keyword_var}    # Pass: Logs the value of the variable
+    VAR    ${my_test_var}    I'm a test case variable    scope=TEST
+```
+
+`VAR` creates lists and dictionaries too — the variable type identifier decides which:
+
+```robotframework
+*** Test Cases ***
+Test Case 4
+    VAR    @{my_list}    Apple    Banana    Orange
+    VAR    &{my_dict}    name=my_value1    password=my_value2
+    Log    ${my_list}
+    Log    ${my_dict}[name]
+```
+
+### The `Set … Variable` keywords you will see in older code
+
+Before Robot Framework 7.0 the same job was done with BuiltIn keywords:
 
 - [Set Variable](https://robotframework.org/robotframework/latest/libraries/BuiltIn.html#Set%20Variable)
 - [Set Test Variable](https://robotframework.org/robotframework/latest/libraries/BuiltIn.html#Set%20Test%20Variable)
 - [Set Suite Variable](https://robotframework.org/robotframework/latest/libraries/BuiltIn.html#Set%20Suite%20Variable)
 - [Set Global Variable](https://robotframework.org/robotframework/latest/libraries/BuiltIn.html#Set%20Global%20Variable)
 
-They can be used to either **set a value** of a variable or **change the scope** of a variable.
+They can be used to either **set a value** of a variable or **change the scope** of a variable, and they still work.
+But Robot Framework's own library documentation now calls `Set Variable` *"considered deprecated"* and recommends
+`VAR` in place of each of the others, so prefer `VAR` in new code. Robocop flags the old keywords as
+`DEPR05 replace-set-variable-with-var`.
 
-Example:
+The example above, written the old way:
 
 ```robotframework
 *** Test Cases ***

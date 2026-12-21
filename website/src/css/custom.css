@@ -157,13 +157,14 @@
 
   /* ---- Infima, derived FROM the ramp rather than kept as a second palette.
      Because the ramp flips, these seven need no dark-mode twin. ---- */
-  --ifm-color-primary: rgb(var(--rf-700));
-  --ifm-color-primary-dark: rgb(var(--rf-800));
-  --ifm-color-primary-darker: rgb(var(--rf-900));
-  --ifm-color-primary-darkest: rgb(var(--rf-950));
+  --ifm-color-primary: rgb(var(--rf-1000));
+  --ifm-color-primary-dark: rgb(var(--rf-900));
+  --ifm-color-primary-darker: rgb(var(--rf-950));
+  --ifm-color-primary-darkest: rgb(var(--rf-1000));
   --ifm-color-primary-light: rgb(var(--rf-600));
   --ifm-color-primary-lighter: rgb(var(--rf-500));
   --ifm-color-primary-lightest: rgb(var(--rf-400));
+  --ifm-link-color: rgb(var(--rf-500));
 
   --ifm-font-family-base: var(--rf-ff-body);
   --ifm-heading-font-family: var(--rf-ff-display);
@@ -188,6 +189,8 @@
   --ifm-navbar-item-padding-vertical: 0rem;
   --ifm-navbar-item-padding-horizontal: 0.7rem;
   --ifm-navbar-height: 3rem;
+
+  --ifm-link-decoration: none;
 }
 
 /* The reversal. Docusaurus always stamps data-theme, so no media query needed. */
@@ -223,6 +226,7 @@ html[data-theme='dark'] {
   --site-color-feedback-background: #f0f8ff;
   --site-color-favorite-background: #1d1e1e;
   --site-color-checkbox-checked-bg: hsl(167deg 56% 73% / 10%);
+
 }
  
  .header-github-link:hover {
@@ -639,12 +643,7 @@ html[data-theme='dark'] {
 .theme-doc-sidebar-item-category-level-2 .menu__link {
   padding: 4px 0 4px 0;
 }
-.menu__link:hover,
-.menu__link--active,
-.menu__list-item-collapsible:hover {
-  color: var(--ifm-heading-color);
-  background-color: transparent;
-}
+
 .menu__link--active {
   color: var(--ifm-color-primary);
 }
@@ -889,14 +888,21 @@ details.alert[open] {
   padding: 0.8rem 1.1rem;
   border-radius: 0 var(--rf-r-sm) var(--rf-r-sm) 0;
 }
+.markdown a.homepage-card {
+  text-decoration: none !important;
+}
 
 .markdown a {
   font-weight: 600;
-  text-decoration: none;
+  text-decoration-color: var(--rf-500);
+  text-decoration: underline;
 }
+
 
 .markdown a:hover {
   text-decoration: underline;
+  /* lighter color on hover */
+  color: rgb(var(--rf-800));
 }
 
 /* Admonitions inherit the ramp so they sit on the page rather than on top. */
@@ -921,11 +927,14 @@ details.alert[open] {
 
 .menu__link {
   font-family: var(--rf-ff-body);
+  color: rgb(var(--rf-1000));
+  text-decoration: none;
 }
 
 .navbar__link {
   font-family: var(--rf-ff-sans);
   font-weight: 600;
+  text-decoration: none;
 }
 
 .hero {

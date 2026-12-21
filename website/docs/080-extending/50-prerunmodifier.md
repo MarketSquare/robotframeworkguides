@@ -93,11 +93,16 @@ The following example shows how to read the names of all tests in a test suite.
 
 from robot.api import SuiteVisitor
 
-def start_suite(self, suite):
-    """Read the names of all tests in the test suite."""
-    for test in suite.tests:
-        print(test.name)
+
+class ReadTestNames(SuiteVisitor):
+
+    def start_suite(self, suite):
+        """Read the names of all tests in the test suite."""
+        for test in suite.tests:
+            print(test.name)
 ```
+
+Run it with `robot --prerunmodifier ReadTestNames.py tests`.
 
 
 

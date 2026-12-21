@@ -43,9 +43,9 @@ There are libraries out there for general Windows desktop automation or image-ba
 - [Sikuli Library](https://github.com/rainmanwy/robotframework-SikuliLibrary)
 - [White Library](https://github.com/Omenia/robotframework-whitelibrary) — **legacy, unmaintained.** The underlying White automation framework was deprecated in December 2019, and the wrapper's last release is 1.6.0 from 2019-09-02. Its own README recommends migrating away. For new Windows desktop projects, use [FlaUI](https://github.com/GDATASoftwareAG/robotframework-flaui) or [PlatynUI](https://github.com/imbus/robotframework-platynui) (both listed here and actively released) instead.
 - [PlatynUI](https://github.com/imbus/robotframework-platynui)
-- [ImageHorizon Library](https://github.com/eficode/robotframework-imagehorizonlibrary)
+- [ImageHorizon Library](https://github.com/eficode/robotframework-imagehorizonlibrary) — **legacy, low activity.** Only two releases have ever been published, the last being 1.0 on 2020-08-26, and the default branch has had no commit since 2021-12-14. The repository is not archived, so it may still revive, but treat it as unmaintained for planning purposes. For image-based automation, [SikuliLibrary](https://github.com/MarketSquare/robotframework-SikuliLibrary) is the actively released alternative listed here (2.0.6, 2026-05-18).
 - [Zoomba Library](https://github.com/Accruent/robotframework-zoomba)
-- [AutoIT Library](https://github.com/nokia/robotframework-autoitlibrary)
+- [AutoIT Library](https://github.com/nokia/robotframework-autoitlibrary) — **legacy, unmaintained.** Nokia has archived the repository; it is read-only and will accept no further fixes. The last release is 1.2.9 from 2024-10-29. For new Windows desktop projects, use [FlaUI](https://github.com/GDATASoftwareAG/robotframework-flaui) or [PlatynUI](https://github.com/imbus/robotframework-platynui) (both listed here and actively released) instead.
 
 But if you know that it's written in Java - check out some SWING or SWT Libraries!
 

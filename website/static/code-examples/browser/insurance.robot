@@ -36,8 +36,8 @@ Enter Vehicle Data for Automobile
 
 Enter Insurant Data
     [Arguments]    ${firstname}=Max    ${lastname}=Mustermann
-    Fill Text    id=firstname    Max
-    Fill Text    id=lastname    Mustermann
+    Fill Text    id=firstname    ${firstname}
+    Fill Text    id=lastname    ${lastname}
     Fill Text    id=birthdate    01/31/1980
     Check Checkbox    *css=label >> id=gendermale
     Fill Text    id=streetaddress    Test Street

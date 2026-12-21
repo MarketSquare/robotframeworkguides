@@ -54,6 +54,10 @@ most common reason a page is hard to read:
 | **Explanation** | To understand a concept or a trade-off | ✅ |
 | **Reference** | To look up precise details | ❌ — link to the User Guide or the library's own docs |
 
+Every page records which of the four it is, in its `content_type` frontmatter
+field — `tutorial`, `how-to`, `explanation` or `reference`. See
+[Docs](#docs) for the full frontmatter block.
+
 This is also how to judge whether a page duplicates something. **Overlapping
 subject matter is fine; overlapping purpose is not.** A walkthrough on organising
 shared keywords into resource files is a how-to, and it keeps its value even
@@ -100,15 +104,34 @@ There are two branches in the project:
 
 Docs are written in Markdown and are stored [here](https://github.com/MarketSquare/robotframeworkguides/tree/main/website/docs)
 
-The following attributes customize the page — its title and the label shown in
-the sidebar:
+Every page opens with a frontmatter block. Two fields control how the page is
+presented; five more classify it, and 60 of the 61 pages carry all five, so a
+new page should too:
 
 ```
 ---
 sidebar_label: How to contribute
 title: How to contribute
+description: How to set up this site locally, what belongs in these Guides, and the editorial rules a new page must follow.
+tags: [contributing]
+content_type: how-to
+status: current
+applicable_versions: version-independent
 ---
 ```
+
+| Field | What it is for |
+|---|---|
+| `sidebar_label` | The short label in the sidebar. Only needed when the `title` is too long to sit there comfortably. |
+| `title` | The page heading and the browser tab title. Can be left out if the page body already starts with its own `#` heading. |
+| `description` | One sentence, shown in search results and link previews. Say what the page helps the reader do, not that it exists. |
+| `tags` | Topic tags as a list, lowercase, e.g. `[ide, getting-started]`. These generate the tag index pages. |
+| `content_type` | The Diátaxis purpose from the table above: `tutorial`, `how-to`, `explanation` or `reference`. |
+| `status` | `current`, `draft` or `deprecated`. `draft` says out loud that a page is knowingly incomplete. |
+| `applicable_versions` | `version-independent`, or a sentence naming the versions the page was written and verified against — quote the value if it contains a colon. |
+
+Do **not** add `sidebar_position`; see
+[Where a page appears in the sidebar](#where-a-page-appears-in-the-sidebar).
 
 ### Where a page appears in the sidebar
 
@@ -117,7 +140,7 @@ prefixes** on file and folder names, in steps of ten:
 
 ```
 docs/
-├── 10-start-here/
+├── 010-start-here/
 │   ├── _category_.json          ← the section's label
 │   ├── 10-what-is-robot-framework.mdx
 │   ├── 20-install.mdx
@@ -125,11 +148,15 @@ docs/
 │       ├── _category_.json
 │       ├── index.mdx            ← opens when the category label is clicked
 │       └── 10-vscode.mdx
-└── 20-authoring/
+└── 020-authoring/
 ```
 
+Section folders are zero-padded to three digits so they sort the same way in a
+file explorer as they do in the sidebar — without the padding, `100-about`
+would sort before `20-authoring`. Files inside a section use two digits.
+
 Docusaurus strips the prefix from the id, title, label and **URL**, so
-`10-start-here/20-install.mdx` is served at `/docs/start-here/install`.
+`010-start-here/20-install.mdx` is served at `/docs/start-here/install`.
 Renumbering a page never changes its URL.
 
 What that means in practice:

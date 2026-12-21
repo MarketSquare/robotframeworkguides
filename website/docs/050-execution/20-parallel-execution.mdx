@@ -54,17 +54,27 @@ Run with 8 parallel processes:
 pabot --processes 8 [path to tests]
 ```
 
-The default number of processes depends on the number of CPU cores. (2 processes per core)
-If no number pro processes is given, the default number of processes is used.
+If no number of processes is given, the default is one process per CPU core, with a minimum of 2 — in Pabot's own words, `max of 2 and cpu count`.
+Passing `--processes all` uses as many processes as there are executable suites or tests.
 
 <details>
 <summary>Command Line Options</summary>
+
+The list below is a summary written against **Pabot 5.2.2**. Pabot's own `pabot --help` is always the version-accurate reference for the installation you actually have — check it if an option here does not behave as described.
+
 ```bash
 pabot [--verbose|--testlevelsplit|--command .. --end-command|
    --processes num|--no-pabotlib|--pabotlibhost host|--pabotlibport port|
+   --processtimeout num|
    --shard i/n|
    --artifacts extensions|--artifactsinsubfolders|
-   --resourcefile file|--argumentfile[num] file|--suitesfrom file]
+   --resourcefile file|--argumentfile[num] file|--suitesfrom file|
+   --ordering file [static|dynamic] [skip|run_all]|
+   --chunk|
+   --pabotprerunmodifier modifier|
+   --no-rebot|
+   --pabotconsole [verbose|dotted|quiet|none]|
+   --help|--version]
   [robot options] [path ...]
 ```
 Supports all [Robot Framework command line options](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#all-command-line-options) and also following options (these must be before RF options):
@@ -84,7 +94,8 @@ Supports all [Robot Framework command line options](https://robotframework.org/r
   RF script for situations where robot is not used directly
 
 --processes   [NUMBER OF PROCESSES]\
-  How many parallel executors to use (default max of 2 and cpu count)
+  How many parallel executors to use (default max of 2 and cpu count).
+  The special value `all` uses as many processes as there are executable suites or tests.
 
 --no-pabotlib\
   Since Pabot 5.x the PabotLib remote server is **started by default**, which is what enables locking and resource distribution between parallel test executions. Use `--no-pabotlib` to disable it if you do not need those features. (The old `--pabotlib` flag still exists and is now a no-op, because it only requests what already happens; combining it with `--no-pabotlib` is an error.)
@@ -102,6 +113,9 @@ python -m pabot.pabotlib resource.txt 192.168.1.123 8271
 --pabotlibport   [PORT]\
   Port number of the PabotLib remote server (default is 8270)
   See --pabotlibhost for more information. If the port is set to `0` and `--pabotlibhost` is left at its default, a free port on localhost is assigned automatically.
+
+--processtimeout   [TIMEOUT]\
+  Maximum time in seconds to wait for a process before killing it. If not set, there is no timeout.
 
 --resourcefile   [FILEPATH]\
   Indicator for a file that can contain shared variables for distributing resources. This needs to be used together with pabotlib option. Resource file syntax is same as Windows ini files. Where a section is a shared set of variables.
@@ -138,6 +152,19 @@ python -m pabot.pabotlib resource.txt 192.168.1.123 8271
 
 --chunk\
   Optionally chunk tests to PROCESSES number of robot runs. This can save time because all the suites will share the same setups and teardowns.
+  Chunking is skipped if an ordering file is given, because such a file can describe an order that cannot be consolidated into chunks.
+
+--ordering   [FILEPATH] [MODE] [FAILURE POLICY]\
+  Read the execution order from a file. `MODE` is `static` (default) or `dynamic`; `FAILURE POLICY` applies only in dynamic mode and is `skip` or `run_all` (default).
+
+--pabotprerunmodifier   [PRERUNMODIFIER MODULE OR CLASS]\
+  Like Robot Framework's `--prerunmodifier`, but run only once in Pabot's main process after all other `--prerunmodifier` options, and *not* again in each subprocess. Useful for example to modify the list of tests to be executed.
+
+--no-rebot\
+  Execute the tests as usual but do not call Rebot to merge the logs. Subprocess results are left in the `pabot_results` folder so that Rebot can be run later — intended for very large log files.
+
+--pabotconsole   [MODE]\
+  How much output Pabot prints to the console: `verbose` (default), `dotted`, `quiet` or `none`. Pabot's own messages are always written to `pabot_manager.log` regardless of the mode.
 
 Example usages:
 ```bash
