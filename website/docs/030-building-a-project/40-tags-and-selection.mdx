@@ -1,0 +1,203 @@
+---
+sidebar_label: Tags and Test Selection
+title: Tags and Test Selection
+description: How to tag tests and tasks in Robot Framework and use those tags to select, exclude or skip what runs on the command line.
+tags: [tags, execution, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "Robot Framework 7.0 and newer (verified on 7.4.2); noted where a feature needs only 4.0, 5.0 or 6.0"
+---
+
+This page is for anyone whose suite has grown past the point where running all of it every time is practical. It covers where tags come from, how Robot Framework matches them, and how to use `--include`, `--exclude`, `--skip` and the reserved `robot:*` tags to run exactly the tests or tasks you want — and it ends with a tagging scheme you can copy.
+
+:::note[Before you start]
+You should be able to write and run a suite already — see [Run and read results](/docs/start-here/run-and-read-results) — and know your way around the `robot` command, covered in [Robot Framework command line](/docs/execution/command-line). Everything below was checked against Robot Framework 7.4.2; `robot --help` is always authoritative for your own installation.
+:::
+
+## Where tags come from
+
+A test gets its tags from several places, and they add up.
+
+**`[Tags]` on the test itself** is the common case:
+
+```robotframework
+*** Test Cases ***
+Login With Valid Credentials
+    [Tags]    smoke    login    fast
+    Log    Signing in
+```
+
+**`Test Tags` in the Settings section** gives every test in the file the listed tags, on top of whatever `[Tags]` says:
+
+```robotframework
+*** Settings ***
+Test Tags    web    owner-team-a
+
+*** Test Cases ***
+Login With Valid Credentials
+    [Tags]    smoke    login
+    Log    Signing in
+```
+
+That test ends up with `login`, `owner-team-a`, `smoke` and `web`. `Task Tags` is an accepted alias for the same setting, for RPA suites.
+
+**A single test can opt out** of a suite-level tag by prefixing it with a hyphen in `[Tags]` (Robot Framework 7.0 and newer):
+
+```robotframework
+*** Settings ***
+Test Tags    web
+
+*** Test Cases ***
+Pure Api Check
+    [Tags]    -web    api
+    Log    No browser involved
+```
+
+The `-web` removes the inherited tag, so this test carries only `api`. Note the order in which things are applied: a hyphen prefix only removes tags that come from the data, not tags added later on the command line with `--settag`.
+
+**`--settag` (`-G`)** adds a tag to every test in the run, which is how you stamp a run with its context:
+
+```bash
+robot --settag ci --settag build-42 tests/
+```
+
+**`Keyword Tags` and keyword-level `[Tags]`** tag *keywords*, not tests. They show up in Libdoc and drive the reserved tags described below, but they are **not** used by `--include` or `--exclude` — filtering works on test and task tags only.
+
+```robotframework
+*** Keywords ***
+Open The Application
+    [Tags]    ui-helper
+    Log    Opening
+```
+
+:::caution[Force Tags and Default Tags are the old spellings]
+`Force Tags` is an alias for `Test Tags`, and `Default Tags` applies tags only to tests that have no `[Tags]` of their own. Both still work in 7.4.2 and produce no warning, but both are deprecated and will eventually be removed; `Default Tags` has no replacement setting — use the `-tag` removal syntax instead. Separately, writing a hyphen-prefixed value in `Test Tags` already warns today, because Robot Framework 8.0 will read it as a removal there too.
+:::
+
+## Tags are normalized before they are matched
+
+Comparison ignores case, spaces and underscores. A test tagged `My Tag` is matched by all of `mytag`, `MYTAG`, `My_Tag` and `my tag`. The same normalization is applied to the pattern you type, so it works in both directions — `my other tag` on the command line matches a tag written `my_other_tag` in the data.
+
+The original spelling is preserved in the report, so `My Tag` still reads as `My Tag` in the log. Pick one spelling anyway and stick to it: normalization saves you from a typo, not from a codebase where the same concept is written four ways.
+
+The literal value `NONE` is dropped rather than stored, which makes a variable-valued tag a clean on/off switch:
+
+```robotframework
+*** Variables ***
+${SKIP_SLOW}    NONE
+
+*** Test Cases ***
+Nightly Report Generation
+    [Tags]    slow    ${SKIP_SLOW}
+    Log    Generating
+```
+
+By default that test has no extra tag. Run it with `--variable SKIP_SLOW:robot:skip` and it is skipped.
+
+## Select what runs
+
+`--include` (`-i`) keeps matching tests; `--exclude` (`-e`) drops them. The combination rules are worth committing to memory, because they are not symmetrical:
+
+- **Several `--include` options are OR'd.** `--include smoke --include slow` runs a test tagged with either.
+- **Several `--exclude` options are also OR'd.** `--exclude smoke --exclude slow` drops a test tagged with either.
+- **`--include` and `--exclude` are AND'd, and exclude wins.** `--include login --exclude slow` runs only tests tagged `login` that are not also tagged `slow`.
+
+```bash
+robot --include smoke tests/
+robot --include smoke --include regression tests/
+robot --include login --exclude slow tests/
+```
+
+If nothing matches, Robot Framework treats it as a command-line error and exits with code `252` rather than reporting an empty pass. When an empty selection is legitimate — a CI matrix where one shard has nothing to do — add `--runemptysuite`.
+
+## Tag patterns
+
+Anywhere a tag is accepted — `--include`, `--exclude`, `--skip`, `--skiponfailure` — you can give a pattern instead of a literal tag.
+
+| Pattern | Matches |
+| --- | --- |
+| `*` | any number of characters, e.g. `s*` matches `smoke` and `slow` |
+| `?` | exactly one character, e.g. `?ast` matches `fast` |
+| `[chars]` | one character from the set, e.g. `[sf]ast` matches `fast` |
+
+Patterns can also be combined with the operators `AND` (or `&`), `OR` and `NOT`, written inside a single argument. Spaces around the operators are allowed and ignored:
+
+```bash
+robot --include "smokeANDfast" tests/
+robot --include "smoke AND fast" tests/
+robot --include "smokeORslow" tests/
+robot --include "loginNOTslow" tests/
+```
+
+Two details that catch people out:
+
+**Precedence is fixed: `NOT` splits first, then `OR`, then `AND`.** There are no parentheses. So `smokeANDfastORslow` is read as `(smoke AND fast) OR slow`, not as `smoke AND (fast OR slow)` — in a six-test check, that pattern selected a test tagged only `slow`. And `loginNOTslowNOTsmoke` means `login and neither slow nor smoke`. When a pattern needs grouping the operators cannot express, use several `--include` options (which OR together) or a second `--exclude`.
+
+**The operators are uppercase and matched as substrings**, before tag normalization. `--include cannot-run` is a plain tag and works fine, but `--include CANNOT-RUN` is parsed as `can NOT -run` and silently matches nothing. Keep tags lowercase on the command line and the problem disappears.
+
+## Skip instead of exclude
+
+`--skip` also takes tags and patterns, but the result in the report is different:
+
+- An **excluded** test is not in the results at all. The run reports a smaller test count and the test appears in no log, report or `output.xml`.
+- A **skipped** test is in the results with status `SKIP` and a message saying which tag caused it. It does not count as a failure, and a suite where everything either passed or skipped exits with `0`.
+
+```bash
+robot --skip wip tests/
+```
+
+That produces `Not Ready | SKIP` with the message *Test skipped using 'wip' tag.* — visible to whoever reads the report, which is exactly what you want for a test that is deliberately parked. Reach for `--exclude` when the test is irrelevant to this run (wrong platform, wrong layer) and for `--skip` when its absence is something the team should still see.
+
+`--skiponfailure` runs the test normally but converts a failure into a skip, keeping the original failure in the message. It is the supported way to keep a known-broken or genuinely flaky test in the run without failing the build:
+
+```bash
+robot --skiponfailure flaky tests/
+```
+
+## Reserved `robot:*` tags
+
+Tags beginning with `robot:` are reserved by Robot Framework. Do not invent your own in that namespace. These are the ones that exist in 7.4.2:
+
+| Tag | Effect |
+| --- | --- |
+| `robot:skip` | Test is skipped unconditionally, same as `--skip` matching it. |
+| `robot:skip-on-failure` | Test is marked skipped if it fails (Robot Framework 5.0 and newer). |
+| `robot:exclude` | Test is excluded entirely — it does not appear in the results. |
+| `robot:exit-on-failure` | If this test fails, the rest of the run is stopped. |
+| `robot:no-dry-run` | Keyword is not executed in `--dryrun` mode. |
+| `robot:private` | Keyword should only be called from the same file; calling it elsewhere warns. |
+| `robot:flatten` | Keyword's child keywords are flattened into it in the log. |
+| `robot:continue-on-failure`, `robot:recursive-continue-on-failure` | Enable continue-on-failure mode for the keyword. |
+| `robot:stop-on-failure`, `robot:recursive-stop-on-failure` | Disable continue-on-failure mode. |
+| `robot:exit` | Added automatically to tests when execution is stopped gracefully. |
+
+Putting `robot:skip` or `robot:exclude` directly in the data is the difference between "nobody may run this yet" and "this does not exist for now" — with `robot:exclude`, the test drops out of the count entirely, so nobody is left wondering about it in the report.
+
+## A tagging scheme that scales
+
+:::tip[This section is advice, not a rule]
+Robot Framework does not care what your tags mean. The following is a convention that holds up well on real projects; adapt it rather than copying it blindly.
+:::
+
+Tags work best when each one answers a different question, and when the answer is one that a person selecting a run actually asks. Four axes cover most needs:
+
+- **Scope** — `smoke`, `regression`, `nightly`. What kind of run is this test part of?
+- **Feature area** — `login`, `checkout`, `invoicing`. Usually the best fit for `Test Tags` at the top of a file, since every test in the file shares it.
+- **Speed or cost** — `fast`, `slow`, `requires-network`. What you filter on when you want feedback in two minutes rather than forty.
+- **Status** — `wip`, `flaky`, `known-issue-1234`. What `--skip` and `--skiponfailure` target.
+
+Some practical constraints that follow from that:
+
+- Keep tags lowercase and hyphenated. It sidesteps the uppercase-`NOT` trap and removes any argument about spelling.
+- Use a prefix when a tag belongs to a family: `owner-team-a`, `platform-linux`, `jira-1234`. It makes `--include "owner-*"` and `--tagstatinclude "platform-*"` useful, and it keeps the tag statistics in the report readable.
+- Do not tag what the structure already says. If every test in `tests/checkout/` is about checkout, `--suite Checkout` selects them without a tag.
+- Do not tag what the run already knows. Environment and build number belong on the command line via `--settag`, not in the data.
+- Keep the list short enough to fit on one screen, and write it down — in the repo, next to the tests.
+
+## Where to go next
+
+- [Robot Framework command line](/docs/execution/command-line) — the other selection options, `--test` and `--suite`, and what the exit codes mean.
+- [Running tests in parallel](/docs/execution/parallel-execution) — tags are how you split a run across processes.
+- [Re-execute failed tests](/docs/execution/rerunning-failed) — selecting by previous result instead of by tag.
+- [Style Guide](/docs/building-a-project/style-guide) — the community conventions for naming, including tags.
+- [Robot Framework User Guide: tagging test cases](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#tagging-test-cases) — the exhaustive reference behind this page.

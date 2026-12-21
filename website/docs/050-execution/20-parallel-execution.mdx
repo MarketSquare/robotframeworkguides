@@ -1,0 +1,260 @@
+---
+sidebar_label: Running tests in parallel
+title: Running tests in parallel
+description: How to speed up Robot Framework execution by running suites and test cases in parallel with Pabot.
+tags: [execution, parallel]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+# Running tests in parallel
+
+This page is for anyone whose Robot Framework suite has grown slow enough that running it sequentially is a bottleneck — in local development or in CI. It shows how to use [Pabot](https://github.com/mkorpela/pabot), the standard tool for splitting a Robot Framework run across multiple processes, so suites and tests execute concurrently instead of one after another.
+
+:::note[Before you start]
+This page assumes you can already run a Robot Framework suite from the command line and are comfortable with basic `robot` CLI options. See [Install](/docs/start-here/install) if you have not set up Robot Framework yet.
+:::
+
+## Pabot
+
+[Pabot](https://github.com/mkorpela/pabot) is a **parallel test runner** for Robot Framework.
+It can be used to run tests in parallel on a single machine with multiple processes.
+
+Check out the video from RoboCon 2018
+<iframe width="560" height="315" src="https://www.youtube.com/embed/i0RV6SJSIn8" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+### Installation
+
+```bash
+ pip install -U robotframework-pabot
+```
+
+### Usage
+
+By default, Pabot will split execution on suite level. That means that each process will run a single suite.
+Test Cases from the suite will be executed sequentially.
+If you want to split execution on test level, you can use `--testlevelsplit` option. This will split execution on test level, so that each process will run a single test case.
+
+Split execution to suite files:
+
+```bash
+pabot [path to tests]
+```
+
+Split execution on test level:
+
+```bash
+pabot --testlevelsplit [path to tests]
+```
+
+Run with 8 parallel processes:
+
+```bash
+pabot --processes 8 [path to tests]
+```
+
+If no number of processes is given, the default is one process per CPU core, with a minimum of 2 — in Pabot's own words, `max of 2 and cpu count`.
+Passing `--processes all` uses as many processes as there are executable suites or tests.
+
+<details>
+<summary>Command Line Options</summary>
+
+The list below is a summary written against **Pabot 5.2.2**. Pabot's own `pabot --help` is always the version-accurate reference for the installation you actually have — check it if an option here does not behave as described.
+
+```bash
+pabot [--verbose|--testlevelsplit|--command .. --end-command|
+   --processes num|--no-pabotlib|--pabotlibhost host|--pabotlibport port|
+   --processtimeout num|
+   --shard i/n|
+   --artifacts extensions|--artifactsinsubfolders|
+   --resourcefile file|--argumentfile[num] file|--suitesfrom file|
+   --ordering file [static|dynamic] [skip|run_all]|
+   --chunk|
+   --pabotprerunmodifier modifier|
+   --no-rebot|
+   --pabotconsole [verbose|dotted|quiet|none]|
+   --help|--version]
+  [robot options] [path ...]
+```
+Supports all [Robot Framework command line options](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#all-command-line-options) and also following options (these must be before RF options):
+
+--verbose\
+  more output from the parallel execution
+
+--testlevelsplit\
+  Split execution on test level instead of default suite level.
+  If .pabotsuitenames contains both tests and suites then this
+  will only affect new suites and split only them.
+  Leaving this flag out when both suites and tests in
+  .pabotsuitenames file will also only affect new suites and
+  add them as suite files.
+
+--command [ACTUAL COMMANDS TO START ROBOT EXECUTOR] --end-command\
+  RF script for situations where robot is not used directly
+
+--processes   [NUMBER OF PROCESSES]\
+  How many parallel executors to use (default max of 2 and cpu count).
+  The special value `all` uses as many processes as there are executable suites or tests.
+
+--no-pabotlib\
+  Since Pabot 5.x the PabotLib remote server is **started by default**, which is what enables locking and resource distribution between parallel test executions. Use `--no-pabotlib` to disable it if you do not need those features. (The old `--pabotlib` flag still exists and is now a no-op, because it only requests what already happens; combining it with `--no-pabotlib` is an error.)
+
+--pabotlibhost   [HOSTNAME]\
+  Connect to an **already running** PabotLib remote server at the given host instead of starting a local one (default is 127.0.0.1).
+  Passing this option automatically disables the local PabotLib server start — so use it only when a server is already running somewhere. The remote server can be started and executed separately from pabot instances:
+
+```bash
+python -m pabot.pabotlib \<path_to_resourcefile\> \<host\> \<port\>
+python -m pabot.pabotlib resource.txt 192.168.1.123 8271
+```
+  This enables sharing a resource with multiple Robot Framework instances.
+
+--pabotlibport   [PORT]\
+  Port number of the PabotLib remote server (default is 8270)
+  See --pabotlibhost for more information. If the port is set to `0` and `--pabotlibhost` is left at its default, a free port on localhost is assigned automatically.
+
+--processtimeout   [TIMEOUT]\
+  Maximum time in seconds to wait for a process before killing it. If not set, there is no timeout.
+
+--resourcefile   [FILEPATH]\
+  Indicator for a file that can contain shared variables for distributing resources. This needs to be used together with pabotlib option. Resource file syntax is same as Windows ini files. Where a section is a shared set of variables.
+
+--artifacts [FILE EXTENSIONS]\
+  List of file extensions (comma separated).
+  Defines which files (screenshots, videos etc.) from separate reporting directories would be copied and included in a final report.
+  Possible links to copied files in RF log would be updated (only relative paths supported).
+  The default value is `png`.
+  Examples:
+
+```bash
+--artifacts png,mp4,txt
+```
+
+--artifactsinsubfolders\
+  Copy artifacts located not only directly in the RF output dir, but also in it's sub-folders.
+
+--argumentfile[INTEGER]   [FILEPATH]\
+  Run same suites with multiple [argumentfile](http://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#argument-files) options.
+  For example:
+
+```bash
+--argumentfile1 arg1.txt --argumentfile2 arg2.txt
+```
+
+--suitesfrom   [FILEPATH TO OUTPUTXML]\
+  Optionally read suites from output.xml file. Failed suites will run
+  first and longer running ones will be executed before shorter ones.
+
+--shard [INDEX]/[TOTAL]\
+  Optionally split execution into smaller pieces. This can
+  be used for distributing testing to multiple machines.
+
+--chunk\
+  Optionally chunk tests to PROCESSES number of robot runs. This can save time because all the suites will share the same setups and teardowns.
+  Chunking is skipped if an ordering file is given, because such a file can describe an order that cannot be consolidated into chunks.
+
+--ordering   [FILEPATH] [MODE] [FAILURE POLICY]\
+  Read the execution order from a file. `MODE` is `static` (default) or `dynamic`; `FAILURE POLICY` applies only in dynamic mode and is `skip` or `run_all` (default).
+
+--pabotprerunmodifier   [PRERUNMODIFIER MODULE OR CLASS]\
+  Like Robot Framework's `--prerunmodifier`, but run only once in Pabot's main process after all other `--prerunmodifier` options, and *not* again in each subprocess. Useful for example to modify the list of tests to be executed.
+
+--no-rebot\
+  Execute the tests as usual but do not call Rebot to merge the logs. Subprocess results are left in the `pabot_results` folder so that Rebot can be run later — intended for very large log files.
+
+--pabotconsole   [MODE]\
+  How much output Pabot prints to the console: `verbose` (default), `dotted`, `quiet` or `none`. Pabot's own messages are always written to `pabot_manager.log` regardless of the mode.
+
+Example usages:
+```bash
+pabot test_directory
+pabot --exclude FOO directory_to_tests
+pabot --command java -jar robotframework.jar --end-command --include SMOKE tests
+pabot --processes 10 tests
+pabot --pabotlibhost 192.168.1.123 --pabotlibport 8271 --processes 10 tests
+pabot --no-pabotlib tests
+pabot --artifacts png,mp4,txt --artifactsinsubfolders directory_to_tests
+```
+</details>
+
+### Examples
+
+Multiple Test Suites in a `tests/` directory
+
+```robotframework title="tests/SuiteA.robot"
+*** Test Cases ***
+Test Case 1
+    Log    Test Case 1
+    Sleep   10s
+
+Test Case 2
+    Log    Test Case 2
+    Sleep   10s
+
+Test Case 3
+    Log    Test Case 3
+    Sleep   10s
+```
+
+```robotframework title="tests/SuiteB.robot"
+*** Test Cases ***
+Test Case A
+    Log    Test Case A
+    Sleep   10s
+
+Test Case B
+    Log    Test Case B
+    Sleep   10s
+
+Test Case C
+    Log    Test Case D
+    Sleep   10s
+```
+
+```bash
+ pabot tests
+```
+
+Will run both suites in parallel, but will execute test cases sequentially.
+
+```bash
+ pabot --testlevelsplit tests
+```
+
+Will run both suites in parallel and will execute test cases in parallel.
+
+If `Suite Setups` and `Suite Teardowns` are used, they will be executed for each instance of the suite.
+
+```robotframework title="tests/SuiteA.robot"
+*** Settings ***
+Suite Setup    Log    Suite A Setup
+Suite Teardown    Log    Suite A Teardown
+Test Setup    Log    Test Setup
+Test Teardown    Log    Test Teardown
+
+*** Test Cases ***
+Test Case 1
+    Log    Test Case 1
+    Sleep   10s
+
+Test Case 2
+    Log    Test Case 2
+    Sleep   10s
+
+Test Case 3
+    Log    Test Case 3
+    Sleep   10s
+```
+
+When executed with the `--testlevelsplit` option, the `Suite Setup` and `Suite Teardown` will also be executed once for each parallel instance of the suite.
+The `Test Setup` and `Test Teardown` will be executed for each test case.
+
+```bash
+ pabot --testlevelsplit tests
+```
+
+## Where to go next
+
+- Running in parallel means a single flaky test can now cause a whole process's results to be re-checked individually — see [Re-execute failed tests](/docs/execution/rerunning-failed) for how to re-run only what failed and merge results back with `rebot --merge`.
+- For the full option reference and advanced setups (sharding across machines, PabotLib resource locking), see the [Pabot documentation](https://github.com/mkorpela/pabot).

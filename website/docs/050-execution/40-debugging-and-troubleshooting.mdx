@@ -1,0 +1,352 @@
+---
+sidebar_label: Debugging and Troubleshooting
+title: Debugging and Troubleshooting
+description: Find out why a Robot Framework run failed — raise the log level, validate with --dryrun, stop early, and look up the exact error message in a catalogue of the most common mistakes.
+tags: [debugging, execution, troubleshooting]
+content_type: how-to
+status: current
+applicable_versions: "Robot Framework 7.x; all output verified against 7.4.2"
+---
+
+# Debugging and Troubleshooting
+
+This page is for anyone whose run is failing, erroring, or quietly doing the wrong thing, and who needs to find out why. It covers the options that make Robot Framework tell you more (`--loglevel`, `--debugfile`), the option that checks your data without executing it (`--dryrun`), the options that stop a run early, and — the largest part — a catalogue of the error messages beginners actually hit, each with the real message and the fix. It applies equally to test suites and to RPA tasks.
+
+:::note[Before you start]
+You should be able to run a suite and know what `output.xml`, `log.html` and `report.html` are — see [Running your automation and reading the results](/docs/start-here/run-and-read-results). For the full option reference, see [Running Robot Framework from the command line](/docs/execution/command-line) or run `robot --help`, which is always accurate for the version you have installed.
+:::
+
+:::tip[Looking for one specific message?]
+Jump to [Common errors and what they mean](#common-errors-and-what-they-mean) and search the page for the text of your error.
+:::
+
+## Where to look first
+
+Three places, in this order:
+
+1. **The console.** The failure message of each test is printed right under its name, and a failure that is *not* a test failure — a broken import, a bad setting, an unparsable file — is printed as a line starting with `[ ERROR ]` or `[ WARN ]`, usually **before** the suite banner. Those lines scroll past easily and are the single most overlooked source of truth.
+2. **`log.html`** — the chronological, keyword-by-keyword record of what actually happened, with arguments, messages and the failing keyword expanded.
+3. **`report.html`** — the pass/fail overview and statistics. It tells you *which* tests failed; `log.html` tells you *why*.
+
+Reading those two files is covered in [Running your automation and reading the results](/docs/start-here/run-and-read-results#what-the-three-files-are), so this page will not repeat it. The rule of thumb: report to find the failure, log to diagnose it.
+
+## Get more detail: log levels
+
+`--loglevel` (`-L`) sets the threshold below which messages are not recorded at all. The available levels, as `robot --help` states them, are `TRACE`, `DEBUG`, `INFO` (the default), `WARN` and `NONE`.
+
+```bash
+robot --loglevel DEBUG tests/
+robot --loglevel TRACE tests/
+```
+
+`TRACE` is the level to use when you cannot tell what a keyword did. It adds, for every keyword call, the arguments it received and the value it returned:
+
+```text
+TRACE  Arguments: [ 'This is DEBUG' | level='DEBUG' ]
+DEBUG  This is DEBUG
+TRACE  Return: None
+```
+
+`DEBUG` additionally records library-internal debug messages and, for exceptions raised inside a library, the Python traceback.
+
+### The `LEVEL:DEFAULT` syntax
+
+`--loglevel` also accepts two levels separated by a colon. The first is what gets **recorded**; the second is what is **visible by default** when you open `log.html`:
+
+```bash
+robot --loglevel DEBUG:INFO tests/
+```
+
+Verified behaviour: `output.xml` contains the `DEBUG` messages either way, but with `DEBUG:INFO` the log viewer opens with its level selector set to `INFO`, so the noise is hidden until you raise the selector yourself. With a plain `--loglevel DEBUG` the viewer opens at `DEBUG` and shows everything immediately. This is the option to use in CI: full detail is captured for when you need it, without making the log unreadable for everyone else.
+
+### Changing the level from inside the suite
+
+Sometimes only one part of a run needs the extra detail. `Set Log Level` changes the threshold for the rest of the current scope and **returns the previous level**, so you can put it back:
+
+```robotframework
+*** Test Cases ***
+Only This Part Is Noisy
+    ${previous} =    Set Log Level    DEBUG
+    Do The Suspicious Thing
+    Set Log Level    ${previous}
+```
+
+Since Robot Framework 7.0 there is also `Reset Log Level`, which restores the level given on the command line without you having to store it.
+
+The `Log` keyword takes the level of a single message with `level=`:
+
+```robotframework
+*** Keywords ***
+Do The Suspicious Thing
+    Log    Normal progress message
+    Log    Only interesting while debugging    level=DEBUG
+    Log    Something looks wrong here    level=WARN
+```
+
+A message logged below the active threshold is simply discarded. With the default `INFO` level, the `level=DEBUG` line above does not appear in the log at all — which is exactly why you raise the level rather than adding more `Log` calls.
+
+## Watch a run that is still going: `--debugfile`
+
+`log.html` is only written when the run ends. If a run hangs, crashes the interpreter, or is killed by a CI timeout, you get nothing. `--debugfile` (`-b`) writes a plain-text trace **incrementally, while the run is in progress**:
+
+```bash
+robot --debugfile debug.txt tests/
+```
+
+```text
+2026-09-12 23:33:48.176953 - INFO - +- START TEST: Log At Levels
+2026-09-12 23:33:48.177262 - INFO - +-- START KEYWORD: BuiltIn.Log [ This is INFO ]
+2026-09-12 23:33:48.177393 - INFO - This is INFO
+2026-09-12 23:33:48.177430 - INFO - +-- END KEYWORD: BuiltIn.Log (0.000168 s)
+```
+
+The last `START KEYWORD` line in the file is the keyword that was still running when everything stopped. The file includes `DEBUG`-level detail even when the log level is the default `INFO`, and every line is timestamped, which also makes it a cheap way to find which keyword is eating the wall-clock time. It is not created unless you ask for it.
+
+## Check the data without running it: `--dryrun`
+
+`--dryrun` parses everything, resolves every keyword, and checks argument counts — but does not execute library keywords. It is the fastest way to find out whether a suite is even *runnable*, and it costs seconds instead of a full run.
+
+```bash
+robot --dryrun tests/
+```
+
+What it does and does not catch, all verified by execution:
+
+| Problem | Caught by `--dryrun`? |
+| --- | --- |
+| Misspelled keyword name | Yes |
+| Wrong number of arguments (user keyword and library keyword) | Yes |
+| Ambiguous keyword name across two libraries | Yes |
+| Failing library or resource import | Yes — reported as an `[ ERROR ]` |
+| Invalid or misspelled setting name | Yes — reported as an `[ ERROR ]` |
+| An assertion that fails at runtime | **No** — the test is reported as `PASS` |
+| A variable that does not exist | **No** — the test is reported as `PASS` |
+
+The last two rows are the important ones. A suite that is green under `--dryrun` is not a suite that passes; it is a suite whose *structure* is sound. Undefined variables in particular slip through, because variables are resolved when a keyword is actually run.
+
+:::tip[A good pre-commit or CI gate]
+`robot --dryrun --exitonerror tests/` turns broken imports and unresolvable keywords into a fast failure before anyone waits for a browser to start.
+:::
+
+## Stop a run early
+
+| Option | What it does |
+| --- | --- |
+| `--exitonfailure` (`-X`) | Stops execution if any test fails |
+| `--exitonerror` | Stops execution if any error occurs while parsing data, importing libraries, and so on |
+| `--skipteardownonexit` | Skips teardowns when execution is stopped prematurely |
+
+Two verified details that surprise people:
+
+**The remaining tests are not skipped — they are failed.** With `--exitonfailure`, every test after the first failure is recorded as a failure with this message:
+
+```text
+Second Passes                                                         | FAIL |
+Failure occurred and exit-on-failure mode is in use.
+```
+
+Because the exit code is the number of failed tests, a three-test suite with one real failure exits with `3`, not `1`. Do not read the exit code as a failure count when this option is in use.
+
+**Without `--exitonerror`, an import error does not fail the run by itself.** A suite whose library import fails but which never calls a keyword from that library prints `[ ERROR ] ... Importing library 'NoSuchLibrary' failed` and then passes, exit code `0`. That is how a broken import survives in CI for weeks. `--exitonerror` converts it into a hard stop.
+
+`--skipteardownonexit` applies to the stopped run as a whole, including the teardown of the test that triggered the stop — verified: with `--exitonfailure --skipteardownonexit`, the failing test's own teardown does not run. Use it when a teardown would destroy the state you want to inspect (close the browser, drop the database, delete the downloads), and leave it off when the teardown is what releases a real resource.
+
+## Read the exit code
+
+The exit code is the first thing CI sees, and it carries more information than pass/fail.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | All tests passed |
+| `1`–`249` | That number of tests failed |
+| `250` | 250 or more failures |
+| `251` | Help or version information printed |
+| `252` | Invalid data or command line options |
+| `253` | Execution stopped by user |
+| `255` | Unexpected internal error |
+
+Verified on 7.4.2: `robot --version` and `robot --help` both exit `251`; an unknown option and a non-existent path both exit `252`; a suite with 260 failing tests exits `250`, not `260`. A suite containing no tests at all, and a `--include` that matches nothing, also exit `252` — they are treated as invalid data, not as an empty success. Use `--runemptysuite` if an empty selection is legitimate, and `--nostatusrc` (exit `0` regardless of failures) when a later CI step needs to publish the results.
+
+## Common errors and what they mean
+
+Every message below was reproduced on Robot Framework 7.4.2 and is quoted verbatim.
+
+### `No keyword with name 'X' found. Did you mean: ...`
+
+```text
+Typo Keyword                                                          | FAIL |
+No keyword with name 'Log To Consoel' found. Did you mean:
+    BuiltIn.Log To Console
+```
+
+**Cause:** a typo, or a library that was never imported. **Fix:** take the suggestion — Robot Framework compares against every keyword it knows and lists the close matches, prefixed with the library or resource they come from. If there is no suggestion at all, the keyword's library is not imported; check the `*** Settings ***` section.
+
+### `No keyword with name 'X' found.` — with no suggestion, after an import error
+
+```text
+[ ERROR ] Error in file '.../missinglib.robot' on line 2: Importing library 'SeleniumLibrary' failed: ModuleNotFoundError: No module named 'SeleniumLibrary'
+...
+Uses Missing Lib                                                      | FAIL |
+No keyword with name 'Open Browser' found.
+```
+
+**Cause:** the library is not installed, so none of its keywords exist. **Fix:** read the `[ ERROR ]` line above the suite banner — it names the real problem. `ModuleNotFoundError` means `pip install` it (the PyPI package name often differs from the library name: `robotframework-seleniumlibrary` provides `SeleniumLibrary`), and check you installed it into the same environment you are running from. See [Dependency management](/docs/building-a-project/dependency-management).
+
+The error output also prints the `PYTHONPATH` Robot Framework searched, which is the quickest way to spot a wrong virtual environment.
+
+### `Resource file 'X' does not exist.`
+
+```text
+[ ERROR ] Error in file '.../badres.robot' on line 2: Resource file 'keywords/common.resource' does not exist.
+```
+
+**Cause:** the path is wrong. Resource paths are relative to the file containing the `Resource` setting, not to the directory you ran `robot` from. **Fix:** correct the path, or use `${CURDIR}` to make it explicit. Note that, exactly like a failed library import, this alone does **not** fail the run — see `--exitonerror` above.
+
+### `... forgot to use enough whitespace between keyword and arguments?`
+
+```text
+Single Space                                                          | FAIL |
+No keyword with name 'Log Hello world' found. Did you try using keyword 'BuiltIn.Log' and forgot to use enough whitespace between keyword and arguments?
+```
+
+**Cause:** the classic one. **A keyword and its arguments must be separated by at least two spaces.** With a single space, the whole line is read as one long keyword name. The example that produced the message above is, deliberately written wrong:
+
+```robotframework
+*** Test Cases ***
+Single Space
+    Log Hello world
+```
+
+**Fix:** use four spaces consistently — they are unambiguous and read better than two:
+
+```robotframework
+*** Test Cases ***
+Correct Separation
+    Log    Hello world
+```
+
+Configure your editor to show whitespace, and let [Robocop](/docs/building-a-project/linting-and-formatting) format the files so the question never comes up again.
+
+### `Keyword name cannot be empty.`
+
+```text
+Empty Keyword Name                                                    | FAIL |
+Keyword name cannot be empty.
+```
+
+**Cause:** a line that assigns a variable but names no keyword — either because the keyword was left off, or because the separator after the assignment is trailing whitespace at the end of the line:
+
+```robotframework
+*** Test Cases ***
+Empty Keyword Name
+    ${result} =
+```
+
+**Fix:** put a keyword after the assignment. If the line *looks* right in your editor, you are probably looking at a trailing `    ` after `=`, which makes Robot Framework expect a keyword that is not there. A formatter removes trailing separators automatically.
+
+### `Keyword 'X' expected 1 argument, got 2.`
+
+```text
+Wrong Arg Count                                                       | FAIL |
+Keyword 'Greet' expected 1 argument, got 2.
+```
+
+**Cause:** too many or too few arguments. **Fix:** check the keyword's `[Arguments]` (or its library documentation). The same wording is used for library keywords, prefixed with the library name:
+
+```text
+Lib Wrong Args                                                        | FAIL |
+Keyword 'BuiltIn.Get Length' expected 1 argument, got 2.
+```
+
+A frequent cause of an unexpectedly high count is, again, whitespace: a value containing two or more consecutive spaces is split into two arguments. `--dryrun` catches this class of error without running anything.
+
+### `Variable '${X}' not found. Did you mean: ...`
+
+```text
+Missing Variable                                                      | FAIL |
+Variable '${GREETNG}' not found. Did you mean:
+    ${GREETING}
+```
+
+**Cause:** a typo, a variable that is out of scope, or one that was never created — for instance because the keyword that would have assigned it failed earlier. **Fix:** Robot Framework suggests similar names it knows about, so a suggestion usually means a typo and no suggestion usually means a scope problem. Remember that `--dryrun` does **not** catch this. See [Variables](/docs/authoring/variables) for scoping rules.
+
+### `Multiple keywords with name 'X' found.`
+
+```text
+Ambiguous                                                             | FAIL |
+Multiple keywords with name 'Open Connection' found. Give the full name of the keyword you want to use:
+    LibA.Open Connection
+    LibB.Open Connection
+```
+
+**Cause:** two imported libraries or resource files define a keyword with the same name, and Robot Framework refuses to guess. **Fix:** either do what the message says and prefix the keyword with its library name, or set a search order once so the shorter name keeps working. Both were verified to resolve the conflict:
+
+```robotframework
+*** Test Cases ***
+Fully Qualified Name
+    LibA.Open Connection
+
+Search Order Decides
+    Set Library Search Order    LibB
+    Open Connection
+```
+
+`Set Library Search Order` takes the libraries in priority order and is usually placed in a suite setup. Prefer the explicit prefix at the few conflicting call sites; reach for the search order when a whole suite should consistently favour one library.
+
+### `Non-existing setting 'X'. Did you mean: ...`
+
+```text
+[ ERROR ] Error in file '.../badsetting.robot' on line 2: Non-existing setting 'Librarie'. Did you mean:
+    Library
+```
+
+**Cause:** a misspelled setting in `*** Settings ***`. **Fix:** take the suggestion. This is an `[ ERROR ]`, not a test failure, so — like the import errors above — the run can still report success while the setting silently does nothing. `--dryrun` reports it too.
+
+### `Singular section headers like '*** Test Case ***' are deprecated.`
+
+```text
+[ WARN ] Error in file '.../badsec.robot' on line 1: Singular section headers like '*** Test Case ***' are deprecated. Use plural format like '*** Test Cases ***' instead.
+```
+
+**Cause:** `*** Test Case ***` instead of `*** Test Cases ***`. **Fix:** use the plural form for all section headers: `*** Settings ***`, `*** Variables ***`, `*** Test Cases ***`, `*** Tasks ***`, `*** Keywords ***`, `*** Comments ***`. Today this is only a warning and the suite still runs; do not rely on that.
+
+### `Suite 'X' contains no tests or tasks.`
+
+```text
+[ ERROR ] Suite 'Notests' contains no tests or tasks.
+```
+
+**Cause:** the file or directory has no `*** Test Cases ***` (or `*** Tasks ***`) section with anything in it. A misspelled section header that Robot Framework does not recognise at all produces the same outcome. The tag-filtering variant reads:
+
+```text
+[ ERROR ] Suite 'Exitsuite' contains no tests matching tag 'nosuchtag'.
+```
+
+**Fix:** check the section header and the path you passed. Both cases exit with `252`, not `0` — add `--runemptysuite` when an empty selection is a legitimate result, such as in a CI matrix.
+
+## Step through it in your editor
+
+Reading a log tells you what happened; a debugger lets you stop mid-run and look around. [RobotCode](https://robotcode.io) supports breakpoints and step-through debugging in both Visual Studio Code and PyCharm — set a breakpoint on a line, start the run in debug mode, and use the debug toolbar to step over, into and out of keywords.
+
+The setup is covered per editor:
+
+- [Visual Studio Code](/docs/start-here/editors/vscode#debug)
+- [PyCharm](/docs/start-here/editors/pycharm#debug)
+
+This is usually the fastest route for a failure you can reproduce locally, and `--loglevel TRACE` plus `--debugfile` is the fallback for one you can only reproduce in CI.
+
+## An interactive shell (third party)
+
+[`robotframework-debuglibrary`](https://pypi.org/project/robotframework-debuglibrary/) is a third-party library that drops you into an interactive Robot Framework shell at a chosen point, so you can try keywords against the live state. It is published on PyPI (version 2.5.0 at the time of writing) and is a **separate install** — it does not ship with Robot Framework, and was not exercised while writing this page, so treat its usage details as unverified here and follow its own documentation.
+
+## Re-run only what failed
+
+Once you have a diagnosis, you rarely want to repeat the whole suite. `robot --rerunfailed output.xml` selects exactly the tests that failed in an earlier run, and `rebot --merge` folds the results back together so the report shows the retried outcome in place of the original failure. The full workflow, including automatic retries of flaky tests, is on [Re-execute failed tests](/docs/execution/rerunning-failed).
+
+## Where to go next
+
+- [Running Robot Framework from the command line](/docs/execution/command-line) — the full option reference behind everything used here.
+- [Running your automation and reading the results](/docs/start-here/run-and-read-results) — what `output.xml`, `log.html` and `report.html` each contain.
+- [Re-execute failed tests](/docs/execution/rerunning-failed) — rerun and merge once you know what broke.
+- [Linting and Formatting](/docs/building-a-project/linting-and-formatting) — catch whitespace and syntax mistakes before you ever run the suite.
+- [Robot Framework User Guide](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#executing-test-cases) — the exhaustive reference for execution options and log levels.

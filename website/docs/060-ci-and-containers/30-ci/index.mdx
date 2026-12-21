@@ -1,0 +1,50 @@
+---
+sidebar_label: CI Systems
+title: CI Systems
+description: An overview of the CI/CD systems covered in this guide, to help you pick the right page for running your Robot Framework suite automatically.
+tags: [ci]
+content_type: explanation
+status: current
+applicable_versions: version-independent
+---
+
+import {
+  HomepageCard as Card,
+  HomepageSection as Section,
+} from '@site/src/components/HomepageComponents';
+
+This page is for Robot Framework users who already have a suite running locally and now want it to run automatically on every commit or on a schedule. Pick the CI system your team uses below for a focused, copy-pasteable guide to wiring up Robot Framework, publishing results, and avoiding common pitfalls.
+
+:::note[Before you start]
+This page assumes you have a Robot Framework suite that runs locally. See [Install](/docs/start-here/install).
+:::
+
+If you plan to run your suite in a container as part of the pipeline, see [Docker Images for Robot Framework](/docs/ci-and-containers/docker) first.
+
+ <Section title="CI Systems">
+            <Card
+              title="GitLab"
+              description="The One DevOps Platform"
+              to="/docs/ci-and-containers/ci/gitlab"
+            />
+            <Card
+              title="Jenkins"
+              description="An open source automation server which enables developers around the world to reliably build, test, and deploy their software"
+              to="/docs/ci-and-containers/ci/jenkins"
+            />
+            <Card
+              title="GitHub Actions"
+              description="Automate, customize, and execute your software development workflows right in your repository with GitHub Actions."
+              to="/docs/ci-and-containers/ci/github-actions"
+            />
+            <Card
+              title="Azure DevOps"
+              description="Plan smarter, collaborate better, and ship faster with a set of modern dev services"
+              to="/docs/ci-and-containers/ci/azure-devops"
+            />
+            <Card
+              title="TeamCity"
+              description="TeamCity is a continuous integration server that integrates with all major IDEs, version control and issue tracking systems"
+              to="/docs/ci-and-containers/ci/teamcity"
+            />
+          </Section>

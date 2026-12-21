@@ -1,0 +1,37 @@
+---
+sidebar_label: Vehicle Insurance App
+title: Vehicle Insurance App
+description: A Browser Library example that fills in a multi-step vehicle insurance quote form, demonstrating multi-page form automation and keyword decomposition.
+tags: [examples, browser-automation]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+This example uses [Browser Library](/docs/libraries/browser) to work through
+a multi-page insurance quote form on Tricentis' sample application. It
+demonstrates breaking a long user journey into small, reusable keywords, and
+using the DateTime library alongside Browser to fill in date fields.
+
+:::note[Before you start]
+
+This example uses Browser Library. See [Browser Library](/docs/libraries/browser) for installation.
+
+:::
+
+Webpage: http://sampleapp.tricentis.com/  
+Technology: Web Application  
+
+![Insurance Calculator](/img/examples/insurance_calculator.png)
+
+import CodeBlock from '@theme/CodeBlock';
+import Source from '!!raw-loader!/code-examples/browser/insurance.robot';
+
+Download the example from [here](/code-examples/browser/insurance.robot).
+
+<CodeBlock language="robotframework">{Source}</CodeBlock>
+
+## Where to go next
+
+- [Browser Library](/docs/libraries/browser) — installation and usage reference for the library used here.
+- [TodoMVC](/docs/examples/todo) — another Browser Library example, focused on simpler single-page interaction.

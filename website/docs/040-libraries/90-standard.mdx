@@ -1,0 +1,70 @@
+---
+sidebar_label: Standard Library
+title: Standard Library
+description: Overview of the libraries bundled with Robot Framework Core, such as BuiltIn, Collections, OperatingSystem, and String.
+tags: [libraries]
+content_type: reference
+status: current
+applicable_versions: version-independent
+---
+
+:::note[Before you start]
+This page assumes Robot Framework is installed. See [Install](/docs/start-here/install).
+:::
+
+The Libraries which are part of the **Standard Library** are distributed with Robot Framework Core, so in nearly every case there is nothing extra to install — reach for them before adding a third-party library. The one exception is `Telnet`, which needs a separate package on Python 3.13 and newer; see the note below.  
+The **BuiltIn** library is the most important library of the Standard Library and is available by default.  
+Other libraries are available by importing them.
+
+
+import { StandardLibraryGrid } from "@site/src/components/Grid";
+
+<StandardLibraryGrid/>
+
+## Importing Libraries
+```robotframework	
+*** Settings ***
+Library  Collections
+Library  OperatingSystem
+Library  Process
+Library  String
+Library  Telnet
+Library  XML
+```
+
+:::note[`Telnet` needs an extra package on Python 3.13+]
+`Telnet` is the only standard library with a dependency outside Robot Framework: it uses Python's `telnetlib` module, which was removed from the standard library in Python 3.13. On Python 3.13 and newer, importing it fails with `ModuleNotFoundError: No module named 'telnetlib'`. Robot Framework's own `Telnet` documentation points to a drop-in replacement package:
+
+```
+pip install telnetlib-313-and-up
+```
+
+After installing it, `Library    Telnet` works again. On Python 3.12 and older, nothing extra is needed.
+:::
+
+## Examples
+
+### BuiltIn Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/builtin" width="100%" height="600"></iframe>
+
+### Collections Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/collections" width="100%" height="600"></iframe>
+
+### DateTime
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/datetime" width="100%" height="600"></iframe>
+
+### XML Library
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/xml" width="100%" height="600"></iframe>
+
+### Robot Framework Control Structures Examples
+
+<iframe src="https://robotframework.org/embed/?code-gh-url=https://github.com/MarketSquare/robotframeworkguides/tree/main/code-examples/standard_library/control_structures" width="100%" height="600"></iframe>
+
+## Where to go next
+
+For the full list of keywords in each standard library, see the official [Robot Framework Standard Libraries documentation](https://robotframework.org/robotframework/#standard-libraries).
+

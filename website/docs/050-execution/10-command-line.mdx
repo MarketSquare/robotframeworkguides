@@ -1,0 +1,255 @@
+---
+sidebar_label: Robot Framework command line
+title: Running Robot Framework from the command line
+description: Task-by-task recipes for the robot and rebot commands — selecting what to run, controlling output files and log level, passing variables, and getting the right exit code in CI.
+tags: [execution, ci]
+content_type: how-to
+status: current
+applicable_versions: version-independent
+---
+
+# Running Robot Framework from the command line
+
+This page is for anyone who can already run a suite and now has a specific goal: run only part of it, put the results somewhere else, get more detail in the log, pass a value in from outside, or make a CI job behave the way you want. Each section is one task with a short example. It applies equally to test suites and to RPA tasks.
+
+:::note[Before you start]
+This page assumes you have run a suite at least once and know what `output.xml`, `log.html` and `report.html` are. If not, start with [Running your automation and reading the results](/docs/start-here/run-and-read-results).
+:::
+
+## The shape of the command
+
+```shell
+robot [options] paths
+```
+
+`paths` is one or more `.robot` files or directories. A directory is executed recursively, and the folder structure becomes the suite structure. Options come before the paths.
+
+Two conventions are worth knowing before anything else:
+
+- Long option names are **case and hyphen insensitive**, so `--suitestatlevel`, `--SuiteStatLevel` and `--suite-stat-level` are the same option.
+- Options marked with `*` in `robot --help` can be **given multiple times**, and the values accumulate. `--include` and `--variable` are two of them.
+
+To see every option and its exact wording on your own installation:
+
+```shell
+robot --help
+```
+
+Note that `robot --help` and `robot --version` do not exit with `0` — they exit with `251`, which means "help or version information printed". This surprises people who put `robot --version` into a CI step as a sanity check: the step will be reported as failed unless you allow that code.
+
+## Run only part of a suite
+
+### By tag
+
+`--include` (`-i`) selects tests by tag; `--exclude` (`-e`) drops them. Tags are case and space insensitive, and `*`, `?` and `[chars]` work as wildcards.
+
+```shell
+robot --include smoke tests/
+robot --include smoke --exclude wip tests/
+```
+
+An excluded test is not run even if a tag on it also matched `--include`.
+
+Patterns can be combined with `AND`, `OR` and `NOT`:
+
+```shell
+robot --include "smokeANDlogin" tests/
+```
+
+If no test matches, that is normally an error. Use `--runemptysuite` when an empty selection is a legitimate outcome — a common need in CI matrices:
+
+```shell
+robot --include smoke --runemptysuite tests/
+```
+
+### By name
+
+`--test` (`-t`) selects individual tests, `--suite` (`-s`) selects whole suites. Both take the same simple patterns as `--include`, and both accept a long name containing the parent, separated by a dot.
+
+```shell
+robot --test "Login With Valid Credentials" tests/
+robot --test "Login*" tests/
+robot --suite Authentication tests/
+robot --suite Authentication.Login tests/
+```
+
+`--task` is an alias for `--test`, for when "test" is the wrong word for what you are running.
+
+Used together, `--suite` and `--test`/`--include`/`--exclude` narrow each other: only tests in a matching suite *and* matching the other criteria run.
+
+### Skip instead of filter
+
+`--skip` runs the suite but marks matching tests as skipped rather than leaving them out of the results entirely, which keeps them visible in the report:
+
+```shell
+robot --skip not-ready tests/
+```
+
+## Control where results are written
+
+By default the three result files land in the directory you ran the command from, and each run overwrites the previous one.
+
+```shell
+robot --outputdir results tests/
+```
+
+`--outputdir` (`-d`) is the one to reach for most of the time — everything else is written relative to it unless given as an absolute path. The individual files can also be named:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--output` (`-o`) | `output.xml` | The machine-readable result file |
+| `--log` (`-l`) | `log.html` | Detailed HTML log |
+| `--report` (`-r`) | `report.html` | HTML summary report |
+| `--xunit` (`-x`) | not created | xUnit-compatible XML, for CI tools that consume it |
+
+```shell
+robot --outputdir results --output run1.xml --xunit junit.xml tests/
+```
+
+Any of `--output`, `--log` and `--report` can be disabled with the special value `NONE`. Disabling the log and report is useful when you only want the XML and will produce the HTML later with `rebot`:
+
+```shell
+robot --outputdir results --log NONE --report NONE tests/
+```
+
+To keep every run instead of overwriting, add `--timestampoutputs` (`-T`), which inserts a `YYYYMMDD-hhmmss` stamp into each file name:
+
+```shell
+robot --outputdir results --timestampoutputs tests/
+```
+
+## Get more (or less) detail in the log
+
+`--loglevel` (`-L`) sets the threshold for what is written to the log. Available levels are `TRACE`, `DEBUG`, `INFO` (the default), `WARN` and `NONE`.
+
+```shell
+robot --loglevel DEBUG tests/
+```
+
+`TRACE` adds keyword arguments and return values and is the level to use when you genuinely cannot tell what a keyword did.
+
+A log at `DEBUG` or `TRACE` gets noisy. The `LEVEL:DEFAULT` syntax records at the higher level but hides the noise until you ask for it in the log viewer:
+
+```shell
+robot --loglevel DEBUG:INFO tests/
+```
+
+That captures `DEBUG` messages while showing `INFO` and above by default.
+
+If your logs get large enough to be slow to open, `--splitlog` breaks the log into pieces that the browser loads on demand.
+
+## Pass values in from outside
+
+`--variable` (`-v`) sets a scalar variable from the command line. The name is given **without** the `${}`, and the value is always a string:
+
+```shell
+robot --variable BROWSER:chrome --variable ENV:staging tests/
+```
+
+Inside the suite these are `${BROWSER}` and `${ENV}`. Quote the whole argument if the value contains spaces:
+
+```shell
+robot --variable "GREETING:Hello world" tests/
+```
+
+For anything beyond simple strings — numbers, lists, dictionaries, computed values — use a Python or YAML variable file with `--variablefile` (`-V`) instead:
+
+```shell
+robot --variablefile config/staging.yaml tests/
+```
+
+## Label a run
+
+`--name` (`-N`) sets the name of the top-level suite, which otherwise comes from the file or directory name. This is what appears at the top of the report, so it is worth setting when the directory name is not meaningful to whoever reads the results:
+
+```shell
+robot --name "Nightly Smoke" --include smoke tests/
+```
+
+`--metadata` (`-M`) adds free-form `name:value` pairs shown in the report — handy for recording which environment or build a run belongs to:
+
+```shell
+robot --name "Nightly Smoke" --metadata Environment:staging --metadata Build:1234 tests/
+```
+
+## Control the exit code for CI
+
+CI decides pass or fail from the process exit code. Robot Framework's codes are:
+
+| Code | Meaning |
+| --- | --- |
+| `0` | All tests passed |
+| `1`–`249` | That number of tests failed |
+| `250` | 250 or more failures |
+| `251` | Help or version information printed |
+| `252` | Invalid data or command line options |
+| `253` | Execution stopped by user |
+| `255` | Unexpected internal error |
+
+The two things people get wrong: the code is a **failure count**, not a plain `1`, and it **saturates at 250** — so never compare it for equality with an expected number of failures, and never treat a non-zero code as automatically meaning "one test failed". Treat `0` as success and anything else as not-success, then look at `output.xml` for the detail.
+
+Note also that `252` and above are not test failures at all. `252` in particular usually means a typo in an option or a bad path, which is worth distinguishing from a genuine failure in a CI report.
+
+To make a step always succeed regardless of failures — typical when a later step publishes the results and you do not want the run to abort first:
+
+```shell
+robot --nostatusrc tests/
+```
+
+To stop the run as soon as anything fails, instead of running the rest:
+
+```shell
+robot --exitonfailure tests/
+```
+
+`--exitonerror` does the same for errors that occur while parsing the data or importing libraries.
+
+Default options can also be set once via the `ROBOT_OPTIONS` environment variable, which is placed in front of any explicit options on the command line:
+
+```shell
+export ROBOT_OPTIONS="--outputdir results"
+robot tests/
+```
+
+## Re-report and combine results with `rebot`
+
+`rebot` is installed with Robot Framework and works on `output.xml` files that already exist. It runs nothing — it only post-processes results. Use it whenever you want different or combined reporting without repeating the run.
+
+Regenerate the HTML from a run you still have the XML for:
+
+```shell
+rebot --outputdir results results/output.xml
+```
+
+This is why disabling `--log` and `--report` during execution is safe: as long as you keep `output.xml`, the HTML can always be produced afterwards.
+
+Filtering options such as `--include`, `--exclude`, `--test` and `--suite` work here too, so you can produce a narrower report from a wide run:
+
+```shell
+rebot --include smoke --outputdir smoke-report results/output.xml
+```
+
+### Combining several runs
+
+Given more than one input, `rebot` by default creates a **new top-level suite** containing the suites from each file. Use this to report on separate suites — or parallel shards — as one result:
+
+```shell
+rebot --name "Full Run" --outputdir combined results/api.xml results/web.xml
+```
+
+`--merge` (`-R`) behaves differently: instead of nesting the inputs under a new suite, it adds the suites and tests of later outputs **into the first output's suite structure**, and where the same test appears in more than one output, the last one replaces the earlier ones.
+
+```shell
+rebot --merge original.xml rerun.xml
+```
+
+That "last one wins" rule is what makes `--merge` the right tool for re-running failures: the rerun's result replaces the original failure. It expects the outputs to describe the same suite, and refuses to merge outputs whose root suites differ. For the full re-run workflow, see [Re-execute failed tests](/docs/execution/rerunning-failed).
+
+`rebot` uses the same return codes as `robot`, with one exception — there is no `253`, since there is no execution to stop.
+
+## Where to go next
+
+- [Re-execute failed tests](/docs/execution/rerunning-failed) — `--rerunfailed` plus `rebot --merge` in practice.
+- [Running tests in parallel](/docs/execution/parallel-execution) — splitting a run across processes with Pabot.
+- [Robot Framework User Guide: executing test cases](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#executing-test-cases) — the exhaustive reference for every option; this page only covers the common ones.
+- `robot --help` and `rebot --help` — the complete, version-accurate option list for the installation you actually have.

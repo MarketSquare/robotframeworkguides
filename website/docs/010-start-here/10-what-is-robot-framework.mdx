@@ -1,0 +1,172 @@
+---
+description: What Robot Framework is, what it is good and bad at, how test automation and RPA use differ, and which of the three community resources to read for what.
+tags: [getting-started, overview]
+content_type: explanation
+status: current
+applicable_versions: "version-independent; the example needs RF 5.0 or newer for RETURN and was verified with RF 7.4.2"
+---
+
+# What is Robot Framework?
+
+This page is for anyone who has heard the name Robot Framework and wants to know
+whether it fits their problem before investing an afternoon in it. By the end
+you will know what the tool actually does, what it is deliberately *not*, whether
+you belong on the test automation branch or the RPA branch of these Guides, and
+which of the three big Robot Framework resources to open when. No prior
+knowledge is assumed, and nothing needs to be installed to read this.
+
+## What it is
+
+Robot Framework is an open source automation framework. You write automation as
+a plain text file made of **keywords** — named, reusable steps — and run it with
+the `robot` command, which produces a report and a log of what happened.
+
+Two properties define it:
+
+**It is keyword-driven.** Everything in a Robot Framework file is a call to a
+keyword. Keywords come from libraries (`Click`, `GET`, `Should Be Equal`), or you
+compose new ones out of existing keywords and give them a name that means
+something in your domain (`Greet`, `Open Claim For Customer`). That composition
+is the whole design: the same mechanism that calls a library is the mechanism you
+use to build your own vocabulary on top of it.
+
+**It knows nothing about your system.** The core framework is, in the words of
+the [User Guide](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#high-level-architecture),
+"application and technology independent" — it "does not know anything about the
+target under test". Browsers, HTTP APIs, databases, desktop applications, Excel
+files: every one of those capabilities arrives as a *library* you install
+separately. Robot Framework itself is the runner, the syntax and the reporting.
+
+Libraries are normally written in Python, and the
+[remote library interface](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#remote-library-interface)
+exists for libraries on another machine or in another language.
+
+A few facts worth having straight, since they are often guessed at:
+
+- It is released under the **Apache License 2.0**, and its development is
+  sponsored by the [Robot Framework Foundation](https://robotframework.org/foundation/),
+  a non-profit consortium that funds the maintainers.
+- It is a **Python** tool. The current 7.x releases require Python 3.8 or newer.
+  (Java and Jython are no longer supported by current versions.)
+- It runs both **tests** and **tasks** — see the fork below.
+
+## What it looks like
+
+"Keyword-driven" stays abstract until you see a file. This one uses only
+built-in keywords, so it runs on a bare Robot Framework install with nothing
+else added:
+
+```robotframework
+*** Settings ***
+Documentation    A greeting, assembled by a keyword of our own.
+
+*** Variables ***
+${GREETING}    Hello
+
+*** Test Cases ***
+The Greeting Names The Right Person
+    ${message} =    Greet    World
+    Should Be Equal    ${message}    Hello, World!
+
+*** Keywords ***
+Greet
+    [Arguments]    ${name}
+    ${text} =    Set Variable    ${GREETING}, ${name}!
+    RETURN    ${text}
+```
+
+Save it as `example.robot` and run it:
+
+```bash
+robot example.robot
+```
+
+Three things to read out of that file. `Should Be Equal` and `Set Variable` come
+from the BuiltIn library, which is always available. `Greet` is a keyword we
+defined ourselves, called exactly like a library keyword — there is no syntactic
+difference between the two, which is why "build your own vocabulary" is
+realistic rather than aspirational. And a keyword is separated from its arguments
+by **two or more spaces**, not one; this catches out nearly everyone once.
+
+:::tip[Spacing is significant]
+Two spaces is the minimum separator, but a consistent four is much easier to
+read and much harder to get wrong. Most examples on this site use four; a few
+older pages still use two, which is equally valid.
+:::
+
+## Test automation or RPA?
+
+Robot Framework serves both, and officially so: version 3.1 added support for
+automating *tasks*, not only tests. The difference is
+[mostly terminology](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#creating-tasks)
+— you write a `*** Tasks ***` section instead of `*** Test Cases ***`, and run
+with `--rpa`. The syntax, the libraries, the editors and the result files are
+identical.
+
+What genuinely differs is the mindset. A test suite is *supposed* to fail when
+something is wrong — that is the output. An RPA robot is supposed to succeed, in
+production, on a machine you may not control, which pushes isolation and pinned
+dependencies from good practice to hard requirement.
+
+- **Automating tests?** Continue straight down this section:
+  [Install](/docs/start-here/install) → [Writing your first code](/docs/start-here/your-first-suite)
+  → [Running and reading results](/docs/start-here/run-and-read-results).
+- **Automating a business process?** Read
+  [RPA with Robot Framework](/docs/start-here/rpa-with-robot-framework) first. It
+  is short, and it tells you which of the remaining pages to read differently.
+
+Everything else on this site — project structure, libraries, CI, reporting —
+applies to both, and is written to say "tests or tasks" where it matters.
+
+## What it is not
+
+An honest fit check is faster than a rewrite.
+
+- **It is not a unit testing framework.** Its unit of work is a keyword call,
+  logged and reported at a level meant for whole-system behaviour. For testing
+  functions inside your own codebase, your language's own test framework is the
+  better tool.
+- **It brings no automation capability of its own.** Without libraries, it can
+  do arithmetic and string handling and not much else. Choosing the right
+  library is a real step, not an afterthought — see
+  [How to choose a library](/docs/libraries/how-to-choose).
+- **The syntax is deliberately constrained.** It is a tabular, keyword-oriented
+  language, not a general-purpose one. Complex conditional logic, data wrangling
+  and algorithms are meant to move into Python keywords; code that fights the
+  syntax is usually code that belongs in a library.
+- **It is not an RPA platform.** There is no built-in scheduler, work queue,
+  credential vault or bot orchestration. `robot` is an execution engine; a CI
+  system, a scheduler or an orchestrator has to start it.
+
+None of these is a defect — they are the consequences of a small core plus an
+ecosystem. But they decide whether the tool fits.
+
+## Three resources, and when to use which
+
+Three separate bodies of documentation exist, maintained by different people for
+different purposes. Reaching for the wrong one is the most common way to waste
+an hour.
+
+| Resource | What it is | Reach for it when |
+|---|---|---|
+| [**User Guide**](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html) | The reference manual for the framework itself, maintained alongside the releases. Exhaustive and normative. | You need the precise rules: exactly how an argument is resolved, what a setting does, which syntax a version supports. |
+| [**RFCP Syllabus**](https://robotframework.org/robotframework-RFCP-syllabus) | The published syllabus for the Robot Framework Certified Professional exam, copyright the Robot Framework Foundation. It defines the scope and learning objectives of the certification. | You want a structured curriculum with a defined end point, or you are preparing for the exam and need to know what it covers. |
+| **These Guides** | Practical instruction and explanation for learning and applying Robot Framework and its ecosystem. | You are learning by doing, or deciding *how* to do something — structure a project, pick a library, wire up CI. |
+
+A rough rule: these Guides teach, the User Guide adjudicates, the RFCP syllabus
+examines. If a page here and the User Guide disagree on a detail, the User Guide
+is right — and please
+[tell us](/docs/about/contribute), so we can fix it.
+
+Beyond documentation, [robotframework.org](https://robotframework.org) is the
+project's home, the [forum](https://forum.robotframework.org/) is where questions
+get answered, and the [source](https://github.com/robotframework/robotframework)
+is on GitHub.
+
+## Where to go next
+
+- [Install Robot Framework](/docs/start-here/install) — Python, `pip`, and a virtual environment, so the example above actually runs.
+- [Set up your editor](/docs/start-here/editors) — completion, navigation and debugging; it makes the spacing rules a non-issue.
+- [Writing your first code](/docs/start-here/your-first-suite) — the syntax properly: sections, keywords, arguments, variables.
+- [RPA with Robot Framework](/docs/start-here/rpa-with-robot-framework) — read this instead if you are automating a process rather than testing one.
+- [Libraries overview](/docs/libraries/overview) — where the actual automation capability comes from.

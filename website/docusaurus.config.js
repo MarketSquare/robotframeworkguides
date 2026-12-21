@@ -2,7 +2,30 @@
 // Note: type annotations allow type checking and IDEs autocompletion
 
 const lightCodeTheme = require('prism-react-renderer').themes.github;
-const darkCodeTheme = require('prism-react-renderer').themes.dracula;
+
+/**
+ * github-dark, as pinned by robotframework.org's Shiki config. Written out
+ * because prism-react-renderer ships no GitHub dark theme — it previously used
+ * dracula, whose purple ground fought the teal palette.
+ *
+ * `plain.backgroundColor` is deliberately transparent: the code surface comes
+ * from the colour ramp in custom.css (the same `robot-50` the source site uses),
+ * so the syntax theme only supplies token colours.
+ */
+const darkCodeTheme = {
+  plain: {color: '#e6edf3', backgroundColor: 'transparent'},
+  styles: [
+    {types: ['comment', 'prolog', 'cdata'], style: {color: '#8b949e', fontStyle: 'italic'}},
+    {types: ['keyword', 'operator', 'deleted', 'tag'], style: {color: '#ff7b72'}},
+    {types: ['string', 'char', 'attr-value', 'inserted'], style: {color: '#a5d6ff'}},
+    {types: ['function', 'class-name'], style: {color: '#d2a8ff'}},
+    {types: ['number', 'boolean', 'constant', 'symbol', 'variable', 'attr-name'], style: {color: '#79c0ff'}},
+    {types: ['builtin', 'selector'], style: {color: '#7ee787'}},
+    {types: ['punctuation'], style: {color: '#c9d1d9'}},
+    {types: ['regex', 'important'], style: {color: '#ffa657'}},
+    {types: ['namespace'], style: {opacity: 0.7}},
+  ],
+};
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -173,7 +196,7 @@ const config = {
       prism: {
         theme: lightCodeTheme,
         darkTheme: darkCodeTheme,
-        additionalLanguages: ['robotframework', 'rust'],
+        additionalLanguages: ['robotframework', 'rust', 'powershell', 'bash', 'json', 'yaml', 'shell-session'],
       },
       algolia: {
         // The application ID provided by Algolia
