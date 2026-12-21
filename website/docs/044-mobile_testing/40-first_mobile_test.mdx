@@ -1,7 +1,11 @@
 ---
 sidebar_label: Your first mobile test
 title: Your first mobile test
-sidebar_position: 4
+description: Walk through a complete first mobile test with AppiumLibrary on Android or iOS.
+tags: [mobile, getting-started]
+content_type: tutorial
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import Tabs from '@theme/Tabs';
@@ -11,8 +15,8 @@ import FirstTestAndroid from '!!raw-loader!/code-examples/mobile_testing/first_t
 import FirstTestIos from '!!raw-loader!/code-examples/mobile_testing/first_test_ios.robot';
 
 This page walks through a complete first test with
-[AppiumLibrary](../different_libraries/appium.md): open the app, log in, create a note and check
-that it shows up. It assumes you have finished [Environment setup](environment_setup.mdx): the
+[AppiumLibrary](/docs/libraries/appium): open the app, log in, create a note and check
+that it shows up. It assumes you have finished [Environment setup](/docs/mobile_testing/environment_setup): the
 Appium server is running and an emulator or simulator is available.
 
 ## Install the library
@@ -84,16 +88,16 @@ Open Application    ${APPIUM_URL}
 
 `Open Application` starts a session on the Appium server. The first argument is the server
 address; every named argument after it is a **capability**, as described in
-[Environment setup](environment_setup.mdx#4-capabilities). The Appium Python client adds the
+[Environment setup](/docs/mobile_testing/environment_setup#4-capabilities). The Appium Python client adds the
 `appium:` prefix to Appium-specific names for you, so `automationName=...` is enough.
 
 The last line is a **setting** of the Android driver. PocketNotes is a React Native app, and without this
 setting the driver doesn't find its IDs. A native Android app doesn't need it; see
-[Bare resource IDs on Android](locators_and_inspector.mdx#bare-resource-ids-on-android).
+[Bare resource IDs on Android](/docs/mobile_testing/locators_and_inspector#bare-resource-ids-on-android).
 
 Opening the app in `Test Setup` and closing it in `Test Teardown` gives every test a fresh
 app. That is the simplest setup, and slow: starting a session takes several seconds. Once you
-have more than a few tests, see [Suite design](suite_design.mdx) for faster ways to bring the
+have more than a few tests, see [Suite design](/docs/mobile_testing/suite_design) for faster ways to bring the
 app back to a known state.
 
 ### Finding elements
@@ -105,7 +109,7 @@ Input Text    id=login-username    demo
 The first argument of most keywords is a **locator**: the strategy (`id`, `accessibility_id`,
 `xpath`, ...) and its value. The locator values differ per platform, because Android and iOS
 describe elements differently: this Android build uses resource IDs, the iOS build uses
-accessibility identifiers. [Locators and Appium Inspector](locators_and_inspector.mdx) explains
+accessibility identifiers. [Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector) explains
 the strategies, how to find the right values with the Inspector, and how to keep one test for
 both platforms.
 
@@ -120,13 +124,13 @@ both platforms.
 | `Expect Element` | Check that an element is `visible`, `not visible`, `enabled` or `disabled`, retrying until a timeout. |
 
 Avoid `Sleep`. A fixed pause is too short on a slow day and wastes time on a fast one. Wait for
-the thing you need instead. [Stable tests](stable_tests.mdx) goes deeper into waiting.
+the thing you need instead. [Stable tests](/docs/mobile_testing/stable_tests) goes deeper into waiting.
 
 ### Typing and the keyboard
 
 `Input Text` opens the on-screen keyboard, which covers the lower half of the screen. The test
 above assumes that the buttons it taps after typing stay visible. If your login button sits under the
-keyboard, close the keyboard first; [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx#the-keyboard-covers-the-screen)
+keyboard, close the keyboard first; [Gestures, keyboard and system dialogs](/docs/mobile_testing/gestures_keyboard_dialogs#the-keyboard-covers-the-screen)
 shows how on each platform.
 
 ### Closing the app
@@ -140,9 +144,9 @@ suite opened, which is handy in a `Suite Teardown`.
 | Keyword | What it does |
 | --- | --- |
 | `Clear Text` | Empties a text field. Use it before `Input Text` when the field may already contain text. |
-| `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. Often fails on an iPhone: see [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx#the-keyboard-covers-the-screen). |
+| `Hide Keyboard` | Closes the on-screen keyboard, which can cover elements you want to tap next. Often fails on an iPhone: see [Gestures, keyboard and system dialogs](/docs/mobile_testing/gestures_keyboard_dialogs#the-keyboard-covers-the-screen). |
 | `Get Text` | Returns the text of an element, for checks of your own. |
-| `Swipe` / `Scroll Down` | Swipe between two points, or (on Android) scroll until an element is found. On iOS, `Scroll Down` scrolls only once; use `Scroll To` from [Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting) instead. |
+| `Swipe` / `Scroll Down` | Swipe between two points, or (on Android) scroll until an element is found. On iOS, `Scroll Down` scrolls only once; use `Scroll To` from [Stable tests](/docs/mobile_testing/stable_tests#pattern-5-swipe-and-sleep-instead-of-waiting) instead. |
 | `Go Back` | The Android back button. |
 | `Capture Page Screenshot` | Adds a screenshot to the log, for example at the end of a test. |
 | `Log Source` | Logs the current element tree. Useful when a locator doesn't match and you want to see what the screen contains. |
@@ -150,7 +154,7 @@ suite opened, which is handy in a `Suite Teardown`.
 
 ## Next steps
 
-- Hard-coded locators in every test get out of hand quickly. [Locators and Appium Inspector](locators_and_inspector.mdx)
+- Hard-coded locators in every test get out of hand quickly. [Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector)
   shows how to find stable locators and keep them in one place.
-- [Suite design](suite_design.mdx) shows how to grow this single test into a suite that runs
+- [Suite design](/docs/mobile_testing/suite_design) shows how to grow this single test into a suite that runs
   on Android and iOS.

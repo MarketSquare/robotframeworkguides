@@ -1,7 +1,11 @@
 ---
 sidebar_label: Gestures, keyboard and dialogs
 title: Gestures, keyboard and system dialogs
-sidebar_position: 6
+description: Handle gestures, the on-screen keyboard, system dialogs and interruptions in a mobile test.
+tags: [mobile]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -15,8 +19,8 @@ interrupt everything. This page shows how to handle these in a test, and how to 
 handles them well.
 
 The examples use the keywords `Tap`, `Type Into`, `Wait For Screen` and `Scroll To` from
-[Stable tests](stable_tests.mdx#putting-it-together-one-place-for-waits-and-taps). Locators such as
-`${EDITOR_TITLE}` come from the [locator file per platform](locators_and_inspector.mdx#one-test-two-platforms).
+[Stable tests](/docs/mobile_testing/stable_tests#putting-it-together-one-place-for-waits-and-taps). Locators such as
+`${EDITOR_TITLE}` come from the [locator file per platform](/docs/mobile_testing/locators_and_inspector#one-test-two-platforms).
 
 ## Scrolling and elements outside the screen
 
@@ -76,7 +80,7 @@ Scroll To Note On Android
 ```
 
 With test IDs from React Native or Flutter, this only works when the driver doesn't add the app's
-package to the ID. See [Bare resource IDs on Android](locators_and_inspector.mdx#bare-resource-ids-on-android).
+package to the ID. See [Bare resource IDs on Android](/docs/mobile_testing/locators_and_inspector#bare-resource-ids-on-android).
 
 `mobile: scrollGesture` does one scroll and returns whether there is more content, which gives
 you a reliable end-of-list check instead of a guessed number of swipes:
@@ -113,11 +117,11 @@ Scroll To Note On iOS
 
 The driver documentation notes that this command relies on undocumented XCTest behaviour and
 can fail when the target is many pages away. For long lists, a loop like `Scroll To` from
-[Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
+[Stable tests](/docs/mobile_testing/stable_tests#pattern-5-swipe-and-sleep-instead-of-waiting) is more predictable.
 
 The `Get Webelement` calls above hold a reference to the list itself, not to its rows. The rows
 change while scrolling; the list normally stays. If the list does go stale in your app, look it
-up again inside the loop, as [Stable tests](stable_tests.mdx#pattern-2-holding-element-handles-across-a-redraw)
+up again inside the loop, as [Stable tests](/docs/mobile_testing/stable_tests#pattern-2-holding-element-handles-across-a-redraw)
 recommends.
 
 ### More things that trip up scrolling
@@ -130,10 +134,10 @@ recommends.
   back instead.
 - **Don't swipe from the screen edges.** Swipes that start at the very top, bottom or sides
   open the notification shade, go back, or switch apps. Start swipes well inside the screen,
-  as the `Swipe Up` keyword in [Stable tests](stable_tests.mdx#pattern-5-swipe-and-sleep-instead-of-waiting)
+  as the `Swipe Up` keyword in [Stable tests](/docs/mobile_testing/stable_tests#pattern-5-swipe-and-sleep-instead-of-waiting)
   does (75% to 35% of the height).
 - **Scroll back up when needed.** After a test scrolled down, the next action may need an
-  element near the top. Reset the app (see [Suite design](suite_design.mdx#bringing-the-app-to-a-known-state))
+  element near the top. Reset the app (see [Suite design](/docs/mobile_testing/suite_design#bringing-the-app-to-a-known-state))
   or scroll up explicitly; don't assume where the list is.
 
 ## Other gestures
@@ -219,7 +223,7 @@ Answer it like a user would:
 Things to know per platform:
 
 - **Android** shows the dialog as a screen of another app, so you can find its buttons with the
-  [Inspector](locators_and_inspector.mdx#looking-inside-the-app-with-the-appium-inspector). The IDs differ
+  [Inspector](/docs/mobile_testing/locators_and_inspector#looking-inside-the-app-with-the-appium-inspector). The IDs differ
   per question: location has "While using the app" instead of "Allow", and photos have "Allow limited
   access" and "Allow all" since Android 14. That is why `Allow All Photos` is a keyword of its own. The IDs
   can also differ per Android version and manufacturer, but they don't depend on the language.
@@ -290,7 +294,7 @@ An iOS **simulator** has no command for this. Simulate it outside the phone: let
 and the backend drop the requests, or ask for a switch in the test build.
 
 On a **real iPhone** with iOS 18 or newer and a running
-[tunnel](environment_setup.mdx#or-use-a-real-device-1), the driver can drop all traffic:
+[tunnel](/docs/mobile_testing/environment_setup#or-use-a-real-device-1), the driver can drop all traffic:
 
 ```robot
 Execute Script    mobile: enableConditionInducer

@@ -1,7 +1,11 @@
 ---
 sidebar_label: Suite design
 title: Designing an API test suite
-sidebar_position: 5
+description: Structure an API suite with keyword layers, settings per environment and tests that own their data.
+tags: [api-testing, project-structure, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -9,7 +13,7 @@ import Resource from '!!raw-loader!/code-examples/api_testing/resources/booker_a
 import Bookings from '!!raw-loader!/code-examples/api_testing/bookings.robot';
 
 A first suite calls the library directly from the tests, as in
-[Your first API test](first_api_test.mdx). That stops working once there are more than a handful
+[Your first API test](/docs/api_testing/first_api_test). That stops working once there are more than a handful
 of tests: a renamed field or a new header means changing every test, and tests start tripping over
 each other's data. This page shows a structure that avoids both.
 
@@ -31,7 +35,7 @@ Keep this layout when you download the example files: `bookings.robot` finds the
 the library and the schema through these relative paths.
 
 As the suite grows, split the tests into one `.robot` file per area of the API, and the keywords
-into one `.resource` file per area. The [project structure](../examples/project_structure.mdx)
+into one `.resource` file per area. The [project structure](/docs/building-a-project/project-structure)
 example shows a larger layout.
 
 ## A keyword layer for the API

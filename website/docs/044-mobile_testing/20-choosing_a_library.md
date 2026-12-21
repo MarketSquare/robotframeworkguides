@@ -1,7 +1,11 @@
 ---
 sidebar_label: Choosing a library
 title: Choosing a library for mobile testing
-sidebar_position: 2
+description: Compare the Robot Framework libraries for testing Android and iOS apps, and pick one that fits your team.
+tags: [mobile, libraries]
+content_type: explanation
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 Robot Framework needs a library to drive a mobile app. This page compares the options, so you
@@ -30,7 +34,7 @@ model, described below.
 
 ## AppiumLibrary
 
-[AppiumLibrary](../different_libraries/appium.md) is the established choice: it has been
+[AppiumLibrary](/docs/libraries/appium) is the established choice: it has been
 around for years, has a large user base, and runs on [Appium](https://appium.io), which is the
 most widely used mobile automation server. Anything Appium can do, such as real devices,
 device clouds, hybrid apps with web views, or platform-specific commands, you can reach from
@@ -44,7 +48,7 @@ Checked in version **3.2.1** (released December 2025):
 - **Waits fail on a stale element.** The `Wait Until ...` keywords retry until the element is
   found, but if the app redraws the element while the wait checks it, the wait stops with a
   stale element error instead of trying again. This is the most common cause of flaky mobile
-  tests; [Stable tests](stable_tests.mdx) shows how to handle it.
+  tests; [Stable tests](/docs/mobile_testing/stable_tests) shows how to handle it.
 - **Retrying assertions exist.** `Expect Element` checks a state (visible, not visible, enabled,
   disabled) and retries on any error until a timeout, stale elements included. `Expect Text` does the
   same for a text, but only for visible and not visible.
@@ -55,7 +59,7 @@ Checked in version **3.2.1** (released December 2025):
 
 Choose AppiumLibrary when you need the broadest platform coverage, real devices or device
 clouds, or when your team already knows Appium. Plan to write a small set of your own wait
-keywords on top of it, as the [Stable tests](stable_tests.mdx) page describes.
+keywords on top of it, as the [Stable tests](/docs/mobile_testing/stable_tests) page describes.
 
 ## Mobilewright
 
@@ -115,13 +119,13 @@ hadn't been released by December 2026.
 
 Whichever tool drives the device, a library of your own gives you full control over how
 waits, retries and element lookups work. Robot Framework makes this easy: a
-[Python library](../extending_robot_framework/custom-libraries/python_library.md) is a class
+[Python library](/docs/extending/custom-libraries/python_library) is a class
 or module whose methods become keywords.
 
 - **On Appium**, write it on top of the [Appium Python client](https://github.com/appium/python-client).
   Teams usually do this for a handful of keywords next to AppiumLibrary, not instead of it.
   For example, a wait that tries again when the element goes stale is a few lines of Python;
-  [Stable tests](stable_tests.mdx) shows one.
+  [Stable tests](/docs/mobile_testing/stable_tests) shows one.
 - **On Mobilewright**, use one of the two routes above.
 
 Keep the library small and close to your app's needs: a few well-tested keywords for finding,
@@ -144,7 +148,7 @@ your real test flows. Compare them on:
 | **Your team** | Which languages and tools does your team already know? |
 
 Measure flakiness and speed over **several runs** of the same tests, not one. A single run
-says little about a flaky suite; [Speed and measuring](speed_and_measuring.md) explains how to
+says little about a flaky suite; [Speed and measuring](/docs/mobile_testing/speed_and_measuring) explains how to
 measure it properly.
 
 :::tip

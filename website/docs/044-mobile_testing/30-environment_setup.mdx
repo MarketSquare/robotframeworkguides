@@ -1,7 +1,11 @@
 ---
 sidebar_label: Environment setup
 title: Setting up a mobile test environment
-sidebar_position: 3
+description: Set up Appium, an Android emulator or iOS simulator, a real device and the Appium Inspector for mobile testing.
+tags: [mobile, installation]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import Tabs from '@theme/Tabs';
@@ -247,7 +251,7 @@ builds for the stores, and so on. For automated tests, ask your developers for a
 **test build** with:
 
 - **Test IDs compiled in.** Element IDs that exist only for automation (see
-  [Locators and Appium Inspector](locators_and_inspector.mdx)). Without them, tests fall back
+  [Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector)). Without them, tests fall back
   to fragile locators.
 - **No over-the-air updates.** Some frameworks (Expo, CodePush and similar) download new code
   when the app starts. During a test run that can show an "update available" screen, or
@@ -341,7 +345,7 @@ simulator or device.
 </Tabs>
 
 In Robot Framework you pass the same values as named arguments to `Open Application`; see
-[Your first mobile test](first_mobile_test.mdx).
+[Your first mobile test](/docs/mobile_testing/first_mobile_test).
 
 ## 5. Appium Inspector
 
@@ -366,7 +370,7 @@ The desktop Inspector opens a session on the same server as your tests. Close th
 session before you start a test run, or the two will compete for the device.
 :::
 
-[Locators and Appium Inspector](locators_and_inspector.mdx) explains how to use it to find good
+[Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector) explains how to use it to find good
 locators.
 
 ## Running emulators in Docker
@@ -411,7 +415,7 @@ Appium 3, not 4. There is no official Docker image for iOS simulators, because t
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | The APK lacks native code for the emulator's processor (for example x86_64-only on an arm64 emulator). |
 | `Unable to resolve the launchable activity` or the wrong app starts | The installed build has a different app ID than the capabilities ask for. |
 | iOS session hangs, then fails while building WebDriverAgent | Usually signing (real devices) or an Xcode problem. Run `appium driver doctor xcuitest` and check the Appium log. |
-| Session drops mid-run (`socket hang up`, `Could not proxy command`) | The connection between Appium and the device was lost. Rerun the failed tests (see [Re-Execute failed tests](../flaky_tests.md)); if it happens often, check the device's memory and the Appium log. |
+| Session drops mid-run (`socket hang up`, `Could not proxy command`) | The connection between Appium and the device was lost. Rerun the failed tests (see [Re-Execute failed tests](/docs/execution/rerunning-failed)); if it happens often, check the device's memory and the Appium log. |
 
 The Appium server log is the best place to look first. Since Appium 4 it shows less by default, so
 start the server with `appium --log-level debug` while you are looking for a problem. You then see

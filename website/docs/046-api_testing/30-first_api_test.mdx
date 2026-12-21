@@ -1,7 +1,11 @@
 ---
 sidebar_label: Your first API test
 title: Your first API test
-sidebar_position: 3
+description: Set up RequestsLibrary and walk through a first API suite against the public Restful Booker API.
+tags: [api-testing, getting-started]
+content_type: tutorial
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -95,7 +99,7 @@ is faster, and share headers and cookies. `Suite Teardown` closes the sessions.
 unless you ask it to, so a test would not notice that it talks to the wrong server. Always pass
 `verify=${True}`, or the path to your company's CA bundle when your test environment uses
 certificates of its own. The timeout stops waiting for a server that doesn't answer,
-instead of waiting forever. It counts [per attempt](requests_and_responses.mdx#timeouts-and-retries).
+instead of waiting forever. It counts [per attempt](/docs/api_testing/requests_and_responses#timeouts-and-retries).
 
 **Status codes are checked for you.** `GET On Session` fails on any `4xx` or `5xx` response, so
 `Create A Booking` doesn't need its own check for errors. It does check for `200` explicitly to
@@ -125,7 +129,7 @@ booleans, such as `${420}` and `${True}`: `totalprice=420` without `${}` would s
 | `Failed to establish a new connection: Connection refused` | Nothing listens on that address and port. | Check the URL and port, and whether the service is running. |
 | `Failed to resolve '...'` | The host name is unknown. | Check for a typo, and whether you need a VPN. |
 | `CERTIFICATE_VERIFY_FAILED` | The server's certificate isn't trusted, often because your company signs its own. | Pass the path to your company's CA bundle: `verify=/path/to/ca.pem`. Don't turn the check off. |
-| `Read timed out` | The server accepted the request but didn't answer in time. | See [Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries). |
+| `Read timed out` | The server accepted the request but didn't answer in time. | See [Timeouts and retries](/docs/api_testing/requests_and_responses#timeouts-and-retries). |
 | `403 Client Error: Forbidden for url: ...` | The API refused the request. | Check the login, and what this user is allowed to do. The body in `log.html` often says more. |
 | `JSONDecodeError: Expecting value` | The response isn't JSON. | Look at the body in `log.html`: it may be empty, or an HTML error page from a gateway. |
 | `Non-existing index or alias '...'` | There is no session with that name. | Check the alias, and whether `Create Session` ran. |
@@ -134,6 +138,6 @@ booleans, such as `${420}` and `${True}`: `totalprice=420` without `${}` would s
 
 This suite is fine for a start, but it has the problems most API suites grow into: the tests call
 RequestsLibrary directly, so a change in the API means changing every test, and nothing cleans up
-the booking it creates. [Requests and responses](requests_and_responses.mdx) covers headers,
-authentication and better checks; [Suite design](suite_design.mdx) shows how to structure a
+the booking it creates. [Requests and responses](/docs/api_testing/requests_and_responses) covers headers,
+authentication and better checks; [Suite design](/docs/api_testing/suite_design) shows how to structure a
 suite that stays maintainable.

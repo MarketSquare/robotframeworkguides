@@ -1,7 +1,11 @@
 ---
 sidebar_label: Suite design
 title: Designing a mobile test suite
-sidebar_position: 7
+description: Organise a mobile suite around two platforms, app state, test data and running on several devices.
+tags: [mobile, project-structure, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -50,12 +54,12 @@ pocketnotes-tests/
 ```
 
 The split in `tests/` and `resources/` is the same as in any Robot Framework project; see
-[Project Structure](../examples/project_structure.mdx). You can find the
+[Project Structure](/docs/building-a-project/project-structure). You can find the
 files that this guide shows in the [example project](https://github.com/MarketSquare/robotframeworkguides/tree/main/website/static/code-examples/mobile_testing). Two folders are there because this is a
 mobile suite:
 
 - **`locators/`** holds one file per platform, with the same variable names in both, as
-  described in [Locators and Appium Inspector](locators_and_inspector.mdx#one-test-two-platforms).
+  described in [Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector#one-test-two-platforms).
 - **`environments/`** holds one file per backend. Unlike in a web test, the backend is usually built
   into the app, so this file also says **which build** to start.
 
@@ -79,12 +83,12 @@ flowchart TB
 
 `Note Should Not Be In The List` only looks at the rows that exist at that moment, so use it on a
 short list, such as search results. In a long list, the note may simply be further down; see
-[What exists before you scroll](gestures_keyboard_dialogs.mdx#what-exists-before-you-scroll).
+[What exists before you scroll](/docs/mobile_testing/gestures_keyboard_dialogs#what-exists-before-you-scroll).
 
 The UI layer lives in `waits.resource`, `gestures.resource` and `dialogs.resource`. Only this layer
 and the keywords that open and reset the app call AppiumLibrary and contain an `IF` on
 `${PLATFORM}`. When a new iOS version changes how something works, you change it in one place.
-[Stable tests](stable_tests.mdx) and [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx)
+[Stable tests](/docs/mobile_testing/stable_tests) and [Gestures, keyboard and system dialogs](/docs/mobile_testing/gestures_keyboard_dialogs)
 show what goes into these keywords.
 
 ## Bringing the app to a known state
@@ -94,7 +98,7 @@ its login, its settings and its data between tests. You choose how much of that 
 
 | Approach | How | What happens to the app | Cost |
 | --- | --- | --- | --- |
-| **Navigate back** | Go to the start screen through the app, or a [deep link](gestures_keyboard_dialogs.mdx#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
+| **Navigate back** | Go to the start screen through the app, or a [deep link](/docs/mobile_testing/gestures_keyboard_dialogs#opening-the-app-from-a-link) | Keeps running, with everything in memory | Fastest, but fails if the app is stuck |
 | **Restart the app** | `Terminate Application` + `Activate Application` | Starts again; login and data are kept | Fast |
 | **New session** | `Close Application` + `Open Application` | **Data is cleared by default**: logged out, with onboarding and permission dialogs back. A real iPhone is the exception: there the data stays when you start the app by its ID. With `noReset=${True}` everything is kept | Slow, often 10 seconds or more |
 | **Reinstall** | `fullReset=${True}` together with `app=<build file>` in `Open Application` | As on a new phone. **On an iOS simulator this erases the whole simulator**, other apps included | Slowest; only to test the first start |
@@ -109,7 +113,7 @@ A good pattern is a fast reset with a **check**, and a slow fallback when the ch
 <CodeBlock language="robotframework" title="resources/login.resource">{LoginResource}</CodeBlock>
 
 This opens an app that is already installed, as described in
-[Installing the build](environment_setup.mdx#installing-the-build). A new session then clears the
+[Installing the build](/docs/mobile_testing/environment_setup#installing-the-build). A new session then clears the
 app's data on Android and on an iOS simulator. On a real iPhone, the driver restarts the app but keeps
 its data; to start clean there, install the build again by passing it as `app`.
 
@@ -156,8 +160,8 @@ that through the backend; clear the app's data for those tests.
 
 RequestsLibrary writes the headers of every request to `log.html`, and so also the token in `API_HEADERS`.
 Use a token that only works in the test environment, and see
-[Keep secrets out of the log](../api_testing/requests_and_responses.mdx#keep-secrets-out-of-the-log). The rest of
-the [API Testing](../api_testing/overview.mdx) guide shows how to build API keywords like these.
+[Keep secrets out of the log](/docs/api_testing/requests_and_responses#keep-secrets-out-of-the-log). The rest of
+the [API Testing](/docs/api_testing/overview) guide shows how to build API keywords like these.
 
 ## Platform, environment and build
 
@@ -217,7 +221,7 @@ every night, people stop looking at the results.
 
 ## Running on several devices at once
 
-[Pabot](../parallel.mdx) can run suites in parallel, with one device per worker. Each worker needs
+[Pabot](/docs/execution/parallel-execution) can run suites in parallel, with one device per worker. Each worker needs
 its own device and its own driver ports:
 
 - **Android:** a different `appium:udid` and `appium:systemPort` per worker.

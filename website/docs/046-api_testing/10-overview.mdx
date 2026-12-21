@@ -1,7 +1,11 @@
 ---
 sidebar_label: Overview
 title: API Testing with Robot Framework
-sidebar_position: 1
+description: What an API test does and checks, and which page of the API Testing section to read next.
+tags: [api-testing, overview]
+content_type: explanation
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 This section shows how to test HTTP APIs with Robot Framework: how to pick a library, send
@@ -17,7 +21,7 @@ After reading it you will know:
   to find and fix the causes.
 
 The guide assumes you know the basics of Robot Framework. If you don't, start with
-[Getting Started](/docs/getting_started/testing). The examples need Python 3.10 or newer and
+[Getting Started](/docs/start-here/install). The examples need Python 3.10 or newer and
 Robot Framework 7.4.1 or newer.
 
 ## How an API test runs
@@ -38,7 +42,7 @@ flowchart LR
 | Layer | What it does |
 | --- | --- |
 | **Test suite** | Your `.robot` and `.resource` files: test cases and keywords in the language of the domain ("Create Booking", "Booking Should Not Exist"). |
-| **API library** | Turns keywords such as `GET On Session` into HTTP requests, and gives you the response. [RequestsLibrary](../different_libraries/requests.md) is the most used one; [Choosing a library](choosing_a_library.md) compares the options. |
+| **API library** | Turns keywords such as `GET On Session` into HTTP requests, and gives you the response. [RequestsLibrary](/docs/libraries/requests) is the most used one; [Choosing a library](/docs/api_testing/choosing_a_library) compares the options. |
 | **HTTP client** | Does the network work: connections, TLS, cookies, redirects. RequestsLibrary uses the Python [requests](https://requests.readthedocs.io/) package. |
 | **API under test** | The service that receives the request, usually through a load balancer or API gateway, and answers with a status code, headers and a body. |
 
@@ -54,7 +58,7 @@ The error tells you which layer to look at. No answer at all (`ConnectionError`,
 problem between the test and the server: the address, the network or a certificate. `401`
 is about the login, and `403` about what this user may do. `500` is an error in the API itself. `502`, `503` or `504` usually comes from the gateway in front of
 the API. An expected status with the wrong body is a problem in the API, or in what the test expects.
-[Common errors](first_api_test.mdx#common-errors) lists the messages you will see.
+[Common errors](/docs/api_testing/first_api_test#common-errors) lists the messages you will see.
 :::
 
 ## What makes API testing different
@@ -63,7 +67,7 @@ If you have written UI tests, some things will feel familiar, and some are diffe
 
 - **Tests are fast.** A request takes milliseconds, not seconds. You can afford many more
   tests, and you can use the API to set up data for slower UI tests, as the
-  [mobile guide](../mobile_testing/suite_design.mdx#test-data-through-the-backend-not-the-ui) does.
+  [mobile guide](/docs/mobile_testing/suite_design#test-data-through-the-backend-not-the-ui) does.
 - **There is no screen to look at.** Everything the test knows comes from the response. A
   test that only checks the status code checks very little: the guide shows how to check the
   body, and how to use a schema (a description of which fields a response has, and of what type)
@@ -92,14 +96,14 @@ your API does then. Keep a few tests that use the real service, because a stub o
 
 **New to API testing?** Read the pages in order:
 
-1. [Choosing a library](choosing_a_library.md): what to use to send requests.
-2. [Your first API test](first_api_test.mdx): install the tools and write tests against a public practice API.
-3. [Requests and responses](requests_and_responses.mdx): sessions, headers, authentication, how to check a response properly, and what an API must refuse.
+1. [Choosing a library](/docs/api_testing/choosing_a_library): what to use to send requests.
+2. [Your first API test](/docs/api_testing/first_api_test): install the tools and write tests against a public practice API.
+3. [Requests and responses](/docs/api_testing/requests_and_responses): sessions, headers, authentication, how to check a response properly, and what an API must refuse.
 
 **Already have an API suite?** Jump to the pages about keeping it healthy:
 
-- [Suite design](suite_design.mdx): a keyword layer for the API, test data that each test owns, and settings per environment.
-- [Stable and fast tests](stable_and_fast.md): the patterns behind most flaky API tests, running tests in parallel, and measuring.
+- [Suite design](/docs/api_testing/suite_design): a keyword layer for the API, test data that each test owns, and settings per environment.
+- [Stable and fast tests](/docs/api_testing/stable_and_fast): the patterns behind most flaky API tests, running tests in parallel, and measuring.
 
 The examples in this section use [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html),
 a public API made for practising API testing. It is shared by everyone who practises with it

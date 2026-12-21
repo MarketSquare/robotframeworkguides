@@ -1,7 +1,11 @@
 ---
 sidebar_label: Stable tests
 title: Writing stable mobile tests
-sidebar_position: 8
+description: Recognise the common causes of flaky mobile tests and fix them with waits that check the right thing.
+tags: [mobile, best-practices, troubleshooting]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -22,7 +26,7 @@ anyone changing anything. Most of that flakiness comes from a handful of pattern
 wait for and look at the screen. This page describes them, with what you see, why it happens,
 and how to fix it.
 
-The examples use [AppiumLibrary](choosing_a_library.md#appiumlibrary), but the patterns apply
+The examples use [AppiumLibrary](/docs/mobile_testing/choosing_a_library#appiumlibrary), but the patterns apply
 to any library that holds references to elements on a screen that keeps changing.
 
 ## Why mobile screens are hard to test
@@ -110,14 +114,14 @@ END
 ```
 
 The test knows the IDs because it created the notes itself, for example
-[through the backend](suite_design.mdx#test-data-through-the-backend-not-the-ui).
+[through the backend](/docs/mobile_testing/suite_design#test-data-through-the-backend-not-the-ui).
 
 **The rule:** treat an element reference as expired as soon as the test interacts with the
 app again. Look elements up when you use them, and don't keep references in variables.
 
 :::caution[Counting elements counts what is on screen]
 Counting doesn't go stale, but it can still give a wrong answer. Most mobile lists only contain
-the rows near the visible part (see [What exists before you scroll](gestures_keyboard_dialogs.mdx#what-exists-before-you-scroll)),
+the rows near the visible part (see [What exists before you scroll](/docs/mobile_testing/gestures_keyboard_dialogs#what-exists-before-you-scroll)),
 so `Get Matching Xpath Count` returns fewer notes than there are, and a different number on a
 phone than on a tablet. Check for one specific note, or check the total through the backend.
 :::
@@ -151,7 +155,7 @@ instead.
 
 `loglevel=NONE` stops `Expect Element` from writing the whole element tree to the log every
 time the answer is "no", and the short timeout keeps the probe quick. A probe for an element
-that isn't there is still not free: [Speed and measuring](speed_and_measuring.md#checks-that-answer-no)
+that isn't there is still not free: [Speed and measuring](/docs/mobile_testing/speed_and_measuring#checks-that-answer-no)
 shows what it costs and how to make it cheaper.
 
 **The rule:** every `EXCEPT` around a check names the errors it handles. A catch-all branch
@@ -203,7 +207,7 @@ differently per platform. On Android it swipes to the end point you give. On iOS
 :::
 
 The drivers also have their own scroll commands, which are often faster; see
-[Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen).
+[Scrolling and elements outside the screen](/docs/mobile_testing/gestures_keyboard_dialogs#scrolling-and-elements-outside-the-screen).
 And as a general rule: **never use `Sleep` to wait for the app**. Wait for the thing you need.
 
 ## Pattern 6: a tap that "works" but does nothing
@@ -218,7 +222,7 @@ iOS, XCTest chooses a point that it considers tappable, so the same situation ca
 differently there. Either way, tapping again goes to the same wrong place.
 
 **Fix.** Make sure the element is fully on screen and not covered before tapping: scroll it
-into the middle of the screen, [close the keyboard](gestures_keyboard_dialogs.mdx#the-keyboard-covers-the-screen), wait for
+into the middle of the screen, [close the keyboard](/docs/mobile_testing/gestures_keyboard_dialogs#the-keyboard-covers-the-screen), wait for
 overlays to go away. If the tappable element is a small part of a larger view (for example a
 header that expands a section), ask the developers for a test ID on the part that actually
 responds to taps. More retries are never the fix here.
@@ -226,7 +230,7 @@ responds to taps. More retries are never the fix here.
 ## Putting it together: one place for waits and taps
 
 Collect these keywords in one resource file, and use them instead of the library keywords
-everywhere else, as described in [Suite design](suite_design.mdx#keyword-layers). Add two keywords for
+everywhere else, as described in [Suite design](/docs/mobile_testing/suite_design#keyword-layers). Add two keywords for
 tapping and typing that always wait first:
 
 <CodeBlock language="robotframework" title="resources/waits.resource">{keywords('Tap', 'Type Into')}</CodeBlock>
@@ -246,11 +250,11 @@ So **look at the screenshot in `log.html` first**:
 | The screenshot shows | What happened | What to do |
 | --- | --- | --- |
 | The home screen of the phone | The app crashed, or was closed | Read the device log: `adb logcat` on Android, the crash report in Xcode on iOS. Report the crash |
-| A system dialog over the app | A permission question or a system message | See [System dialogs and permissions](gestures_keyboard_dialogs.mdx#system-dialogs-and-permissions) |
-| The login or welcome screen | The app's data was cleared, or the session expired | See [Bringing the app to a known state](suite_design.mdx#bringing-the-app-to-a-known-state) |
+| A system dialog over the app | A permission question or a system message | See [System dialogs and permissions](/docs/mobile_testing/gestures_keyboard_dialogs#system-dialogs-and-permissions) |
+| The login or welcome screen | The app's data was cleared, or the session expired | See [Bringing the app to a known state](/docs/mobile_testing/suite_design#bringing-the-app-to-a-known-state) |
 | The previous screen | The tap did nothing | [Pattern 6](#pattern-6-a-tap-that-works-but-does-nothing) |
 | The right screen, with the element | The screen was redrawn, or the locator is wrong for this platform | [Pattern 1](#pattern-1-waiting-on-a-screen-that-is-still-animating-in), or try the locator in the Inspector |
-| The right screen, without the element | It is further down, or under the keyboard | [Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen) |
+| The right screen, without the element | It is further down, or under the keyboard | [Scrolling and elements outside the screen](/docs/mobile_testing/gestures_keyboard_dialogs#scrolling-and-elements-outside-the-screen) |
 | A spinner or an empty list | The app is waiting for the backend | Check the backend and the network of the device |
 
 You can let the test recognise a crash itself. Both drivers can tell whether the app is in the
@@ -270,11 +274,11 @@ Use it as `Test Teardown    Run Keyword If Test Failed    Report If The App Is G
 added to the failed test, so you see in the report which failures are crashes.
 
 With several layers of keywords, the error can also come from a deeper keyword than you expect.
-[Parsing Test Results](../parsing_results.md#finding-where-a-test-really-failed) has a script that shows
+[Parsing Test Results](/docs/extending/parsing-results#finding-where-a-test-really-failed) has a script that shows
 where each test failed.
 
 Not sure whether a test is flaky? Run it several times **on the same device**; see
-[Measuring flakiness on devices](speed_and_measuring.md#measuring-flakiness-on-devices).
+[Measuring flakiness on devices](/docs/mobile_testing/speed_and_measuring#measuring-flakiness-on-devices).
 
 ## Checklist for reviewing a new test
 
@@ -285,5 +289,5 @@ Not sure whether a test is flaky? Run it several times **on the same device**; s
 - [ ] No retry wrapper (`Wait Until Keyword Succeeds`) around a wait.
 - [ ] Scrolling checks after every swipe instead of guessing a distance, and stops at the end of the list.
 - [ ] Before a tap, the test waited for **visible**, not just present in the tree.
-- [ ] Locators follow the [locator checklist](locators_and_inspector.mdx#checklist-for-a-new-locator).
+- [ ] Locators follow the [locator checklist](/docs/mobile_testing/locators_and_inspector#checklist-for-a-new-locator).
 - [ ] The test passes several runs in a row, not just once.

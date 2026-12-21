@@ -1,7 +1,11 @@
 ---
 sidebar_label: Stable and fast tests
 title: Stable and fast API tests
-sidebar_position: 6
+description: Remove the common causes of flaky API tests, speed up the suite and measure it.
+tags: [api-testing, execution, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 API tests should be the most reliable tests you have: no browser, no animations, no rendering.
@@ -19,7 +23,7 @@ several pipelines use the same environment. Run alone, the test passes.
 items while another test adds one, or needs a record that an earlier test should have created. This is
 the most common cause by far.
 
-**Fix.** Let each test create and remove its own data, as [Suite design](suite_design.mdx#tests-that-own-their-data)
+**Fix.** Let each test create and remove its own data, as [Suite design](/docs/api_testing/suite_design#tests-that-own-their-data)
 shows. Don't depend on fixed ids, on the number of records, or on another test. To check, run the test
 alone: `robot --test "Price Of A Booking Can Be Changed" bookings.robot`.
 
@@ -55,7 +59,7 @@ timeout of 10.
 but never answers. With one, it still tries most requests three more times.
 
 **Fix.** Always set a timeout, well above the normal response time, so a slow but working server doesn't
-fail tests. [Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries) explains how the
+fail tests. [Timeouts and retries](/docs/api_testing/requests_and_responses#timeouts-and-retries) explains how the
 timeout, the retries and several sessions work together.
 
 ### Retries that hide problems
@@ -78,7 +82,7 @@ shared test environments are often small. `502` and `503` mostly come from the g
 
 **Fix.** Find out what the environment can take, and run fewer tests in parallel if needed. A `GET`
 that suddenly takes many seconds can be waiting because the API asked for it with a `Retry-After` header: see
-[Timeouts and retries](requests_and_responses.mdx#timeouts-and-retries). Start the run
+[Timeouts and retries](/docs/api_testing/requests_and_responses#timeouts-and-retries). Start the run
 with a smoke test that fails clearly when the environment is down. That saves you from reading a hundred
 failures that all have the same cause.
 
@@ -103,7 +107,7 @@ API tests are fast per test, but a large suite still adds up. The biggest gains:
   setup, so each one logs in. With `--testlevelsplit`, every test is a run of its own, so the suite
   setup, with the login in it, runs for every test. Add `--chunk` to run it once per process. Check that the API allows that many logins and sessions for one
   user. The
-  [parallel execution](../parallel.mdx) page has more on Pabot.
+  [parallel execution](/docs/execution/parallel-execution) page has more on Pabot.
 
 ## Measuring
 
@@ -131,7 +135,7 @@ API suite, the time is usually in one of three places: logging in for every test
 show up, or retries after a timeout.
 
 **Flaky tests.** A test is flaky when it passes and fails on the **same version of the API**, so run the suite
-several times between two deployments. [Robot Framework Dashboard](../reporting_test_results/robot_framework_dashboard.md)
+several times between two deployments. [Robot Framework Dashboard](/docs/reporting/robot_framework_dashboard)
 shows the results of many runs together.
 
 | Result | What it usually means |

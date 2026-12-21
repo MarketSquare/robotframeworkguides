@@ -1,7 +1,11 @@
 ---
 sidebar_label: Requests and responses
 title: Requests and responses
-sidebar_position: 4
+description: Send headers, parameters, bodies and credentials, check responses with a schema, and test what an API must refuse.
+tags: [api-testing]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 import CodeBlock from '@theme/CodeBlock';
@@ -12,7 +16,7 @@ import JsonSchemaLibrary from '!!raw-loader!/code-examples/api_testing/libraries
 
 This page covers what goes into a request (sessions, headers, parameters, bodies and
 authentication), how to check what comes back, and how to test what the API must refuse. The examples use
-[RequestsLibrary](choosing_a_library.md#requestslibrary) and
+[RequestsLibrary](/docs/api_testing/choosing_a_library#requestslibrary) and
 [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html).
 
 ## Sessions
@@ -108,7 +112,7 @@ the number `420`. The same goes for `${True}`, `${False}` and `${None}`, which b
 
 APIs log you in in different ways. The common ones are below; the snippets read `${API_URL}`,
 `${API_USER}` and `${API_PASSWORD}` from variables you set for your environment, as
-[Suite design](suite_design.mdx#settings-per-environment) describes.
+[Suite design](/docs/api_testing/suite_design#settings-per-environment) describes.
 
 **Basic authentication:** give the session a username and password.
 
@@ -144,11 +148,11 @@ as `grant_type=client_credentials`, `client_id` and `client_secret`. Keep that r
 [out of the log](#keep-secrets-out-of-the-log) in the same way.
 
 **A token in a cookie:** the same, with `Update Session    api    cookies=${cookies}`. Restful
-Booker works this way; the [Suite design](suite_design.mdx) example shows the whole login keyword.
+Booker works this way; the [Suite design](/docs/api_testing/suite_design) example shows the whole login keyword.
 
 Log in once per suite, in the suite setup, not before every test. It is faster, and many APIs
 limit how often you can log in. In a long run, the token can expire:
-[Suite design](suite_design.mdx#tokens-that-expire-during-the-run) shows how to handle that.
+[Suite design](/docs/api_testing/suite_design#tokens-that-expire-during-the-run) shows how to handle that.
 
 :::tip[Check that the login worked]
 Restful Booker answers a wrong password with `200 OK` and the body
@@ -301,7 +305,7 @@ A schema only notices that a field is missing or renamed if the field is in `req
 
 Put the schema check in the keyword that calls the endpoint, as above, so every test that uses the
 endpoint checks the shape without thinking about it. If the API has an OpenAPI description, the
-schemas are already in it; the [spec-driven libraries](choosing_a_library.md#spec-driven-libraries)
+schemas are already in it; the [spec-driven libraries](/docs/api_testing/choosing_a_library#spec-driven-libraries)
 use them directly.
 
 Download the library and schema from [here](pathname:///code-examples/api_testing/libraries/JsonSchema.py)

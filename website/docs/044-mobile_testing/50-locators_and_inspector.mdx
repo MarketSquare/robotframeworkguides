@@ -1,7 +1,11 @@
 ---
 sidebar_label: Locators and Appium Inspector
 title: Locators and Appium Inspector
-sidebar_position: 5
+description: Look inside your app with the Appium Inspector and write locators that keep working on Android and iOS.
+tags: [mobile, best-practices]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 import Tabs from '@theme/Tabs';
@@ -17,7 +21,7 @@ write XPath that holds up, and how to keep one set of tests for Android and iOS.
 
 ## Looking inside the app with the Appium Inspector
 
-Start the Inspector as described in [Environment setup](environment_setup.mdx#5-appium-inspector),
+Start the Inspector as described in [Environment setup](/docs/mobile_testing/environment_setup#5-appium-inspector),
 enter your capabilities and start a session. The window has three parts:
 
 1. **Screenshot** of the current screen. Click an element to select it.
@@ -225,7 +229,7 @@ xpath=//*[@resource-id="note-list"]//*[@text="Shopping list"]
 
 **Know that XPath is slow**, particularly on iOS, where Appium has to build the whole element
 tree for every XPath query. On a busy screen one lookup can take seconds. A test ID or native
-query is usually much faster. [Speed and measuring](speed_and_measuring.md#finding-elements)
+query is usually much faster. [Speed and measuring](/docs/mobile_testing/speed_and_measuring#finding-elements)
 explains why, and how to see it in your own suite.
 
 ### Native queries
@@ -245,7 +249,7 @@ class chain strategies, for example `text == 'Save' AND clickable == true`. Appi
 has no locator prefix for them yet, so in AppiumLibrary use `id`, `accessibility_id` or a simple
 XPath for finding elements, and the driver's `mobile: scroll` command, which does accept these
 strategies, for scrolling. See
-[Scrolling and elements outside the screen](gestures_keyboard_dialogs.mdx#scrolling-and-elements-outside-the-screen)
+[Scrolling and elements outside the screen](/docs/mobile_testing/gestures_keyboard_dialogs#scrolling-and-elements-outside-the-screen)
 and the driver's [migration guide](https://appium.github.io/appium-uiautomator2-driver/latest/guides/migrating-from-uiscrollable/).
 
 </TabItem>
@@ -310,7 +314,7 @@ The tests and keywords stay the same for both platforms. When an element exists 
 platform, or a flow differs (for example a system permission dialog), handle it in a keyword
 with an `IF` on `${PLATFORM}`, not in the test.
 
-[Suite design](suite_design.mdx) builds on this structure for a whole suite.
+[Suite design](/docs/mobile_testing/suite_design) builds on this structure for a whole suite.
 
 ## Checklist for a new locator
 

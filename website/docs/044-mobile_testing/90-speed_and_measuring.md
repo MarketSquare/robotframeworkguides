@@ -1,7 +1,11 @@
 ---
 sidebar_label: Speed and measuring
 title: Speed and measuring
-sidebar_position: 9
+description: Find out where the time goes in a mobile test run, make it faster and measure the result.
+tags: [mobile, execution]
+content_type: how-to
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 Every step in a mobile test travels from Robot Framework through the Appium server and a driver to
@@ -25,10 +29,10 @@ about it.
 Robot Framework records the duration of every keyword in `output.xml`. Two tools turn that into
 something you can read, and each has its own page in these guides:
 
-- [Robot Framework Metrics](../reporting_test_results/robot_framework_metrics.md) makes a report of
+- [Robot Framework Metrics](/docs/reporting/robot_framework_metrics) makes a report of
   **one run**. Its keyword table shows how often each keyword ran, how often it failed and how long
   it took. Use it to find slow keywords.
-- [Robot Framework Dashboard](../reporting_test_results/robot_framework_dashboard.md) collects
+- [Robot Framework Dashboard](/docs/reporting/robot_framework_dashboard) collects
   **many runs**. Use it to see whether the suite gets slower with a new version of the app, and to
   find flaky tests.
 
@@ -58,10 +62,10 @@ For a mobile suite, read the numbers like this:
 launches your app. Three things make it cheaper:
 
 **Start fewer sessions.** Open the app once per suite, and restart it between tests within the same
-session. See [Bringing the app to a known state](suite_design.mdx#bringing-the-app-to-a-known-state).
+session. See [Bringing the app to a known state](/docs/mobile_testing/suite_design#bringing-the-app-to-a-known-state).
 
 **Install the app once.** With `appium:app`, the driver installs the app again when the build changed
-(Android), or by default in every session (iOS). When many suites test the same build, [install it beforehand](environment_setup.mdx#installing-the-build)
+(Android), or by default in every session (iOS). When many suites test the same build, [install it beforehand](/docs/mobile_testing/environment_setup#installing-the-build)
 and start it by its ID.
 
 **Don't build WebDriverAgent on every machine (iOS).** On a machine that hasn't run iOS tests before,
@@ -101,7 +105,7 @@ You recognise it by a screen where everything is slow, while the same keywords a
 screen. No locator fixes that. In order of preference:
 
 1. **Ask the developers** to switch off endless animations in the
-   [test build](environment_setup.mdx#ask-for-a-test-build). This solves the cause.
+   [test build](/docs/mobile_testing/environment_setup#ask-for-a-test-build). This solves the cause.
 2. **Lower the maximum** with the `waitForIdleTimeout` setting. Mind the unit: Android counts in
    **milliseconds**, iOS in **seconds**.
 
@@ -143,7 +147,7 @@ The way you look for an element decides how much work the device has to do:
 So the same XPath can be fine on a login screen and slow on a list with images, buttons and labels in
 each row. If the slow keywords in your report use XPath, replace those locators first, starting with
 the screens that have the most content. See
-[Locators and Appium Inspector](locators_and_inspector.mdx#locator-strategies) for the alternatives,
+[Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector#locator-strategies) for the alternatives,
 and ask the developers for a test ID where there is none.
 
 A wait repeats the search until the element appears. A slow locator in a wait is therefore slow
@@ -171,7 +175,7 @@ Is Visible Without Screenshot
     RETURN    ${visible}
 ```
 
-`Is Visible Now` comes from [Stable tests](stable_tests.mdx#pattern-3-turning-a-stale-element-into-a-wrong-answer).
+`Is Visible Now` comes from [Stable tests](/docs/mobile_testing/stable_tests#pattern-3-turning-a-stale-element-into-a-wrong-answer).
 
 Also look at checks that **never** say "yes". A dialog that was removed from the app, or a test ID
 that is missing in this build, costs time in every test, and nothing turns red.
@@ -179,7 +183,7 @@ that is missing in this build, costs time in every test, and nothing turns red.
 ## Resetting the app
 
 Restarting the app takes a few seconds; a new session takes much longer. The reset keyword in
-[Suite design](suite_design.mdx#bringing-the-app-to-a-known-state) restarts the app first, and starts
+[Suite design](/docs/mobile_testing/suite_design#bringing-the-app-to-a-known-state) restarts the app first, and starts
 a new session only if that didn't work. It logs a warning when that happens. **Count those warnings**:
 if the start screen is still animating when the check runs, every test can end up on the slow route
 while all tests pass.
@@ -206,7 +210,7 @@ done
 
 | Result | What it usually means |
 | --- | --- |
-| Passes and fails on one device | Flaky: look for the pattern in [Stable tests](stable_tests.mdx) |
+| Passes and fails on one device | Flaky: look for the pattern in [Stable tests](/docs/mobile_testing/stable_tests) |
 | Fails on one device, passes on others | A difference in screen size, OS version or manufacturer. Check the app first, then the locator and scrolling |
 | Fails on iOS, passes on Android, or the other way round | A platform difference in the app, the locator file or the driver |
 | Many tests fail from one moment on | The device or emulator is in trouble: out of memory, disconnected, or a system dialog covers the app. Look at the first screenshot |

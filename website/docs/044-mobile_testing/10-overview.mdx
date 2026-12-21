@@ -1,7 +1,11 @@
 ---
 sidebar_label: Overview
 title: Mobile Testing with Robot Framework
-sidebar_position: 1
+description: What a mobile test needs, how the pieces work together, and which page of the Mobile Testing section to read next.
+tags: [mobile, overview]
+content_type: explanation
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+, Robot Framework 7.0+ and AppiumLibrary 3.2.1"
 ---
 
 This section shows how to test native Android and iOS apps with Robot Framework: how to set up
@@ -16,9 +20,9 @@ After reading it you will know:
 - why mobile tests get flaky or slow, and how to find and fix the causes.
 
 The guide assumes you know the basics of Robot Framework. If you don't, start with
-[Getting Started](/docs/getting_started/testing). The examples need Python 3.10 or newer and Robot
+[Getting Started](/docs/start-here/install). The examples need Python 3.10 or newer and Robot
 Framework 7.0 or newer. The versions of Appium and its drivers are on the
-[Environment setup](environment_setup.mdx) page.
+[Environment setup](/docs/mobile_testing/environment_setup) page.
 
 ## How a mobile test runs
 
@@ -40,7 +44,7 @@ flowchart LR
 | Layer | What it does |
 | --- | --- |
 | **Test suite** | Your `.robot` and `.resource` files: test cases and keywords, written in the language of the app ("Create a note", "Search for a note"). |
-| **Mobile library** | Turns keywords such as `Click Element` into commands for the Appium server. [AppiumLibrary](../different_libraries/appium.md) is the most used one; [Choosing a library](choosing_a_library.md) compares the options. |
+| **Mobile library** | Turns keywords such as `Click Element` into commands for the Appium server. [AppiumLibrary](/docs/libraries/appium) is the most used one; [Choosing a library](/docs/mobile_testing/choosing_a_library) compares the options. |
 | **Appium server** | A Node.js program that receives the commands over HTTP and passes them to the right driver. One server can serve Android and iOS. |
 | **Driver** | Does the platform-specific work. **UiAutomator2** drives Android apps through Google's UI Automator framework; **XCUITest** drives iOS apps through Apple's XCTest framework, using a helper app called WebDriverAgent. |
 | **Device** | An Android emulator, an iOS simulator or a real phone, connected to the machine running the Appium server. |
@@ -53,15 +57,15 @@ them, and every later keyword runs inside that session until the test closes the
 :::tip[Where to look when something breaks]
 A test that can't start usually has a setup problem: the Appium server, the driver, the device
 or the capabilities. A test that starts but fails on an element usually has a locator or timing
-problem. [Environment setup](environment_setup.mdx) covers the first kind;
-[Locators and Appium Inspector](locators_and_inspector.mdx) and [Stable tests](stable_tests.mdx)
+problem. [Environment setup](/docs/mobile_testing/environment_setup) covers the first kind;
+[Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector) and [Stable tests](/docs/mobile_testing/stable_tests)
 cover the second.
 :::
 
 ## What makes mobile testing different
 
-If you have tested web applications with [Browser](../different_libraries/browser.md) or
-[SeleniumLibrary](../different_libraries/selenium.md), much will feel familiar: you find
+If you have tested web applications with [Browser](/docs/libraries/browser) or
+[SeleniumLibrary](/docs/libraries/selenium), much will feel familiar: you find
 elements, act on them and check the result. Some things are different:
 
 - **You test a build, not a URL.** The app has to be built, installed and started on a device
@@ -95,21 +99,21 @@ on real devices before a release.
 
 **New to mobile testing?** Read the pages in order:
 
-1. [Choosing a library](choosing_a_library.md): what to use to drive the app.
-2. [Environment setup](environment_setup.mdx): install Appium, Android Studio and Xcode, start an emulator or simulator, get a build of your app.
-3. [Your first mobile test](first_mobile_test.mdx): open the app, tap, type and check the result.
-4. [Locators and Appium Inspector](locators_and_inspector.mdx): find elements the way that keeps working.
-5. [Gestures, keyboard and system dialogs](gestures_keyboard_dialogs.mdx): scroll, swipe, deal with the keyboard and permissions, and test interruptions.
+1. [Choosing a library](/docs/mobile_testing/choosing_a_library): what to use to drive the app.
+2. [Environment setup](/docs/mobile_testing/environment_setup): install Appium, Android Studio and Xcode, start an emulator or simulator, get a build of your app.
+3. [Your first mobile test](/docs/mobile_testing/first_mobile_test): open the app, tap, type and check the result.
+4. [Locators and Appium Inspector](/docs/mobile_testing/locators_and_inspector): find elements the way that keeps working.
+5. [Gestures, keyboard and system dialogs](/docs/mobile_testing/gestures_keyboard_dialogs): scroll, swipe, deal with the keyboard and permissions, and test interruptions.
 
 **Already have a mobile suite?** Jump to the pages about keeping it healthy:
 
-- [Suite design](suite_design.mdx): structure a suite that runs on Android and iOS and stays maintainable.
-- [Stable tests](stable_tests.mdx): the patterns behind most flaky mobile tests, and how to fix them.
-- [Speed and measuring](speed_and_measuring.md): find out where your suite spends its time, and measure flakiness properly.
+- [Suite design](/docs/mobile_testing/suite_design): structure a suite that runs on Android and iOS and stays maintainable.
+- [Stable tests](/docs/mobile_testing/stable_tests): the patterns behind most flaky mobile tests, and how to fix them.
+- [Speed and measuring](/docs/mobile_testing/speed_and_measuring): find out where your suite spends its time, and measure flakiness properly.
 
 The examples in this section use **PocketNotes**, a simple note-taking app with a login screen,
 a list of notes, a note editor and a settings screen, built with React Native. It is a made-up app:
 you can download the [example files](https://github.com/MarketSquare/robotframeworkguides/tree/main/website/static/code-examples/mobile_testing), but you can't run them as they are. They were checked
 with `robot --dryrun`, which finds missing keywords and wrong arguments, not on a device. Use them as
 a starting point, with the locators and the build of your own app. For apps that are built differently,
-the main difference is [how test IDs look](locators_and_inspector.mdx#test-ids-the-best-locators-you-can-get).
+the main difference is [how test IDs look](/docs/mobile_testing/locators_and_inspector#test-ids-the-best-locators-you-can-get).

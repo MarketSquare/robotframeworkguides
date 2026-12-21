@@ -1,7 +1,11 @@
 ---
 sidebar_label: Choosing a library
 title: Choosing a library for API testing
-sidebar_position: 2
+description: Compare the Robot Framework libraries for testing HTTP APIs, and pick one that fits your API and team.
+tags: [api-testing, libraries]
+content_type: explanation
+status: current
+applicable_versions: "written in December 2026 for Python 3.10+ and Robot Framework 7.4.1+"
 ---
 
 Robot Framework needs a library to send HTTP requests. This page compares the options, so you
@@ -27,7 +31,7 @@ know. The other options are worth a look when their strength matches your proble
 
 ## RequestsLibrary
 
-[RequestsLibrary](../different_libraries/requests.md) wraps the Python
+[RequestsLibrary](/docs/libraries/requests) wraps the Python
 [requests](https://requests.readthedocs.io/) package, which most Python developers know. It is
 maintained under [MarketSquare](https://github.com/MarketSquare/robotframework-requests), and
 with more than a million downloads a month in late 2026
@@ -45,16 +49,16 @@ Checked in version **0.9.7** (released April 2024; the repository was still upda
   `${response.text}` and `${response.json()}`, and check them with BuiltIn and Collections
   keywords.
 - **Timeouts and cookies have surprises.** They are library-wide, and a request that times out is
-  tried again. [Requests and responses](requests_and_responses.mdx#timeouts-and-retries) explains both.
+  tried again. [Requests and responses](/docs/api_testing/requests_and_responses#timeouts-and-retries) explains both.
 - **TLS certificates are not checked by default.** `Create Session` has `verify=False` as its
   default, which also prints an `InsecureRequestWarning`. Pass `verify=${True}`, or the path
   to your company's CA bundle.
 - **Everything is logged.** Requests and responses, headers and bodies included, go to the log
   at `INFO` level. That helps debugging, and it means passwords and tokens end up in `log.html`
-  unless you take care: [Requests and responses](requests_and_responses.mdx#keep-secrets-out-of-the-log)
+  unless you take care: [Requests and responses](/docs/api_testing/requests_and_responses#keep-secrets-out-of-the-log)
   shows how.
 - **No schema validation.** Checking the shape of a JSON body needs a small keyword of your
-  own; [Requests and responses](requests_and_responses.mdx#check-the-shape-with-a-schema) shows one.
+  own; [Requests and responses](/docs/api_testing/requests_and_responses#check-the-shape-with-a-schema) shows one.
 
 Choose RequestsLibrary unless you have a reason not to. All examples in this section use it.
 
@@ -89,7 +93,7 @@ Choose RESTinstance for JSON APIs when schema checks are central and you like it
 
 ## Browser library
 
-[Browser library](../different_libraries/browser.md) is a web testing library, but it can send
+[Browser library](/docs/libraries/browser) is a web testing library, but it can send
 API requests too. Two keywords do that, and the difference matters:
 
 - **`Http`** sends the request with the browser's `fetch`, from the open page. It behaves like a
@@ -141,10 +145,10 @@ lists many more, for HTTP as well as messaging systems such as Kafka, MQTT and J
 ## Writing your own library
 
 For an API with special needs, such as signed requests, a custom login flow or a binary
-protocol, a small [Python library](../extending_robot_framework/custom-libraries/python_library.md)
+protocol, a small [Python library](/docs/extending/custom-libraries/python_library)
 of your own can be simpler than bending a generic library. Most teams do this for a handful of
 keywords next to RequestsLibrary, not instead of it: the schema keyword in
-[Requests and responses](requests_and_responses.mdx#check-the-shape-with-a-schema) is an example.
+[Requests and responses](/docs/api_testing/requests_and_responses#check-the-shape-with-a-schema) is an example.
 
 ## How to compare them yourself
 
