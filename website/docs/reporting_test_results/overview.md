@@ -4,7 +4,7 @@ sidebar_label: Overview
 title: Reporting Test Results
 ---
 
-Robot Framework creates a log and a report for every test run. The pages in this section cover tools that add to these, for example by collecting results from multiple runs, showing trends or helping to analyze failures: [Report Portal](report_portal.md), [Allure](allure.md), [Grafana](grafana.md), [Robot Framework Metrics](robot_framework_metrics.md) and [Robot Framework Dashboard](robot_framework_dashboard.md).
+Robot Framework creates a log and a report for every test run. The pages in this section cover tools that add to these, for example by collecting results from multiple runs, showing trends or helping to analyze failures.
 
 ## Commercial tooling
 
